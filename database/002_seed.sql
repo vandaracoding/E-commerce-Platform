@@ -1,0 +1,2 @@
+INSERT INTO dbo.Categories(Name) SELECT v.Name FROM (VALUES(N'Smartphones'),(N'Laptops'),(N'Desktops'),(N'Cameras'),(N'Audio'),(N'Gaming'),(N'Monitors'),(N'Networking'),(N'Accessories')) v(Name) WHERE NOT EXISTS(SELECT 1 FROM dbo.Categories c WHERE c.Name=v.Name);
+INSERT INTO dbo.Products(CategoryId,SKU,Name,Price,Stock) SELECT Id,N'DEMO-001',N'PrismBook 14',799,12 FROM dbo.Categories WHERE Name=N'Laptops' AND NOT EXISTS(SELECT 1 FROM dbo.Products WHERE SKU=N'DEMO-001');

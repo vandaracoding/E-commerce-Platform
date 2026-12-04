@@ -1,0 +1,1 @@
+{"name":"prismtech-api","version":"0.1.0","type":"module","scripts":{"start":"node src/server.js","migrate":"node src/migrate.js","test":"node --test"},"dependencies":{"express":"^4.21.2","sequelize":"^6.37.5","tedious":"^18.6.1","dotenv":"^16.4.7","helmet":"^8.0.0","cors":"^2.8.5"}}
