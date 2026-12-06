@@ -3,4 +3,12 @@ node_modules/
 .env.*
 !.env.example
 dist/
+build/
+coverage/
+*.log
 *.bak
+*.zip
+* copy.js
+.vscode/
+*.pem
+*.key

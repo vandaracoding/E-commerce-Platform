@@ -1,3 +1,639 @@
-import React,{useEffect,useState} from 'react';import {createRoot} from 'react-dom/client';import {ThemeProvider,createTheme,CssBaseline,Container,Box,Typography,TextField,Card,CardContent,Chip,Alert,Button,Stack} from '@mui/material';import axios from 'axios';
-const theme=createTheme({palette:{primary:{main:'#5945e8'},background:{default:'#f5f6fa'}},shape:{borderRadius:14},typography:{fontFamily:'Arial,sans-serif'}});
-function App(){const [products,setProducts]=useState([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[search,setSearch]=useState('');const load=()=>{setLoading(true);setError('');axios.get('http://localhost:4000/api/products').then(r=>setProducts(r.data)).catch(()=>setError('Cannot connect to the catalog API. Start the backend and configure SQL Server.')).finally(()=>setLoading(false));};useEffect(load,[]);return <ThemeProvider theme={theme}><CssBaseline/><Box sx={{bgcolor:'white',borderBottom:'1px solid #ddd',py:2}}><Container><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="h5" fontWeight={900}>◈ PrismTech</Typography><Chip label="Catalog • Phase 1"/></Stack></Container></Box><Container sx={{py:4}}><Box sx={{bgcolor:'#17152e',color:'white',p:{xs:4,md:8},borderRadius:4}}><Typography color="#b9afff" fontWeight={700}>THE NEXT GENERATION OF TECH</Typography><Typography variant="h2" sx={{fontSize:{xs:36,md:64},fontWeight:800,my:2}}>Upgrade your everyday.</Typography><Typography>Discover technology built for the way you live and work.</Typography></Box><Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" sx={{my:4}} gap={2}><Typography variant="h4" fontWeight={700}>Explore products</Typography><TextField size="small" label="Search products" value={search} onChange={e=>setSearch(e.target.value)}/></Stack>{error&&<Alert severity="error" action={<Button onClick={load}>Retry</Button>}>{error}</Alert>}{loading&&<Typography>Loading catalog…</Typography>}<Box sx={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:2}}>{products.filter(p=>(p.Name+' '+p.Category).toLowerCase().includes(search.toLowerCase())).map(p=><Card key={p.Id}><Box sx={{height:160,bgcolor:'#e8e5ff',display:'grid',placeItems:'center'}}>{p.ImageUrl?<img src={p.ImageUrl} alt={p.Name} style={{maxWidth:'100%',maxHeight:160}}/>:<Typography variant="h2">◈</Typography>}</Box><CardContent><Typography color="text.secondary">{p.Category}</Typography><Typography variant="h6">{p.Name}</Typography><Typography fontWeight={800}>${Number(p.Price).toFixed(2)}</Typography><Typography>{p.Stock} in stock</Typography></CardContent></Card>)}</Box>{!loading&&!error&&!products.length&&<Alert severity="info">No products yet. Run the sample seed script.</Alert>}</Container></ThemeProvider>};createRoot(document.getElementById('root')).render(<App/>);
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+	BrowserRouter,
+	Routes,
+	Route,
+	Link,
+	useParams,
+	useSearchParams,
+	useNavigate,
+} from "react-router-dom";
+import {
+	ThemeProvider,
+	createTheme,
+	CssBaseline,
+	Container,
+	Box,
+	Typography,
+	TextField,
+	Card,
+	CardContent,
+	Alert,
+	Button,
+	Stack,
+	MenuItem,
+	Pagination,
+} from "@mui/material";
+import axios from "axios";
+const api = axios.create({
+	baseURL: import.meta.env.VITE_API_URL || "/api",
+	timeout: 15000,
+});
+let session = null;
+api.interceptors.request.use((c) => {
+	if (session) c.headers.Authorization = "Bearer " + session.accessToken;
+	return c;
+});
+const theme = createTheme({
+	palette: { primary: { main: "#5945e8" }, background: { default: "#f5f6fa" } },
+	shape: { borderRadius: 14 },
+});
+const err = (e) => e.response?.data?.error || "Cannot connect to the API";
+const money = (p) => "$" + Number(p).toFixed(2);
+const field = (label, value, change, props = {}) => (
+	<TextField
+		size="small"
+		label={label}
+		value={value ?? ""}
+		onChange={(e) => change(e.target.value)}
+		{...props}
+	/>
+);
+function Catalog() {
+	const [filters, setFilters] = useState({
+		search: "",
+		category: "",
+		brand: "",
+		min: "",
+		max: "",
+		sort: "",
+		page: 1,
+	});
+	const [data, setData] = useState({ rows: [], total: 0 });
+	const [cats, setCats] = useState([]);
+	const [brands, setBrands] = useState([]);
+	const [error, setError] = useState("");
+	const [loading, setLoading] = useState(true);
+	useEffect(() => {
+		api
+			.get("/categories")
+			.then((r) => setCats(r.data))
+			.catch(() => {});
+		api
+			.get("/brands")
+			.then((r) => setBrands(r.data))
+			.catch(() => {});
+	}, []);
+	useEffect(() => {
+		const controller = new AbortController();
+		setLoading(true);
+		setError("");
+		const timer = setTimeout(
+			() =>
+				api
+					.get("/products", { params: filters, signal: controller.signal })
+					.then((r) => setData(r.data))
+					.catch((e) => {
+						if (!controller.signal.aborted) setError(err(e));
+					})
+					.finally(() => {
+						if (!controller.signal.aborted) setLoading(false);
+					}),
+			250,
+		);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}, [filters]);
+	const set = (k, v) =>
+		setFilters((f) => ({ ...f, [k]: v, page: k === "page" ? v : 1 }));
+	return (
+		<>
+			<Box
+				sx={{
+					bgcolor: "#17152e",
+					color: "white",
+					p: { xs: 4, md: 8 },
+					borderRadius: 4,
+					mb: 4,
+				}}
+			>
+				<Typography color="#b9afff" fontWeight={700}>
+					THE NEXT GENERATION OF TECH
+				</Typography>
+				<Typography variant="h2" fontWeight={800}>
+					Upgrade your everyday.
+				</Typography>
+				<Typography>
+					Discover technology built for the way you live and work.
+				</Typography>
+			</Box>
+			<Typography variant="h4" mb={2}>
+				Explore products
+			</Typography>
+			<Stack direction="row" flexWrap="wrap" gap={2} mb={3}>
+				{field("Search", filters.search, (v) => set("search", v))}
+				{[
+					["category", cats],
+					["brand", brands],
+				].map(([k, items]) => (
+					<TextField
+						key={k}
+						select
+						size="small"
+						label={k}
+						value={filters[k]}
+						onChange={(e) => set(k, e.target.value)}
+						sx={{ minWidth: 140 }}
+					>
+						<MenuItem value="">All</MenuItem>
+						{items.map((i) => (
+							<MenuItem key={i.Id} value={i.Id}>
+								{i.Name}
+							</MenuItem>
+						))}
+					</TextField>
+				))}
+				{field("Min price", filters.min, (v) => set("min", v), {
+					type: "number",
+				})}
+				{field("Max price", filters.max, (v) => set("max", v), {
+					type: "number",
+				})}
+				<TextField
+					select
+					size="small"
+					label="Sort"
+					value={filters.sort}
+					onChange={(e) => set("sort", e.target.value)}
+					sx={{ minWidth: 150 }}
+				>
+					{[
+						["", "Newest"],
+						["priceAsc", "Lowest price"],
+						["priceDesc", "Highest price"],
+						["name", "Name"],
+					].map(([v, l]) => (
+						<MenuItem key={v} value={v}>
+							{l}
+						</MenuItem>
+					))}
+				</TextField>
+			</Stack>
+			{error && <Alert severity="error">{error}</Alert>}
+			{loading ? (
+				<Typography>Loading…</Typography>
+			) : (
+				!error && (
+					<>
+						<Box
+							sx={{
+								display: "grid",
+								gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))",
+								gap: 2,
+							}}
+						>
+							{data.rows.map((p) => (
+								<Card key={p.Id}>
+									<ProductImage p={p} />
+									<CardContent>
+										<Typography color="text.secondary">
+											{p.Category} · {p.Brand}
+										</Typography>
+										<Typography variant="h6">{p.Name}</Typography>
+										<Typography fontWeight={800}>{money(p.Price)}</Typography>
+										<Typography>{p.Stock} in stock</Typography>
+										<Button component={Link} to={"/products/" + p.Id}>
+											View details
+										</Button>
+									</CardContent>
+								</Card>
+							))}
+						</Box>
+						{!data.rows.length && (
+							<Alert severity="info">No matching products</Alert>
+						)}
+						<Pagination
+							sx={{ mt: 3 }}
+							count={Math.max(1, Math.ceil(data.total / 12))}
+							page={filters.page}
+							onChange={(_, v) => set("page", v)}
+						/>
+					</>
+				)
+			)}
+		</>
+	);
+}
+function ProductImage({ p }) {
+	return (
+		<Box
+			sx={{
+				height: 180,
+				bgcolor: "#e8e5ff",
+				display: "grid",
+				placeItems: "center",
+			}}
+		>
+			{p.ImageUrl ? (
+				<img
+					src={p.ImageUrl}
+					alt={p.Name}
+					style={{ maxWidth: "100%", maxHeight: 180 }}
+				/>
+			) : (
+				<Typography variant="h2">◈</Typography>
+			)}
+		</Box>
+	);
+}
+function Detail() {
+	const { id } = useParams();
+	const [product, setProduct] = useState(null);
+	const [error, setError] = useState("");
+	useEffect(() => {
+		setProduct(null);
+		setError("");
+		api
+			.get("/products/" + id)
+			.then((r) => setProduct(r.data))
+			.catch((e) => setError(err(e)));
+	}, [id]);
+	if (error) return <Alert severity="error">{error}</Alert>;
+	if (!product) return <Typography>Loading…</Typography>;
+	return (
+		<Card>
+			<ProductImage p={product} />
+			<CardContent>
+				<Typography variant="h3">{product.Name}</Typography>
+				<Typography>
+					{product.Brand} · {product.Category} · {product.SKU}
+				</Typography>
+				<Typography variant="h4">{money(product.Price)}</Typography>
+				<Typography>{product.Stock} in stock</Typography>
+				<Typography sx={{ my: 2 }}>
+					{product.Description || "No description available."}
+				</Typography>
+				<Button component={Link} to="/">
+					Back to catalog
+				</Button>
+			</CardContent>
+		</Card>
+	);
+}
+const authFields = {
+	login: ["email", "password"],
+	register: ["name", "email", "password"],
+	forgot: ["email"],
+	reset: ["password"],
+};
+const inputTypes = { email: "email", password: "password" };
+function AuthForm({ mode, onLogin }) {
+	const [values, setValues] = useState({});
+	const [message, setMessage] = useState("");
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [params] = useSearchParams(),
+		navigate = useNavigate();
+	const submit = async (e) => {
+		e.preventDefault();
+		setError("");
+		setMessage("");
+		setBusy(true);
+		try {
+			const r = await api.post("/auth/" + mode, {
+				...values,
+				token: params.get("token"),
+			});
+			if (mode === "login") {
+				onLogin(r.data);
+				navigate("/");
+			} else setMessage(r.data.message);
+		} catch (e) {
+			setError(err(e));
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<Card sx={{ maxWidth: 460, mx: "auto", p: 3 }}>
+			<Typography variant="h4" mb={3}>
+				{
+					{
+						login: "Sign in",
+						register: "Create account",
+						forgot: "Forgot password",
+						reset: "Reset password",
+					}[mode]
+				}
+			</Typography>
+			<Stack component="form" onSubmit={submit} gap={2}>
+				{authFields[mode].map((k) => (
+					<React.Fragment key={k}>
+						{field(k, values[k], (v) => setValues((x) => ({ ...x, [k]: v })), {
+							required: true,
+							type: inputTypes[k] || "text",
+						})}
+					</React.Fragment>
+				))}
+				{error && <Alert severity="error">{error}</Alert>}
+				{message && <Alert severity="success">{message}</Alert>}
+				<Button disabled={busy} variant="contained" type="submit">
+					Submit
+				</Button>
+				<Button component={Link} to="/forgot">
+					Forgot password?
+				</Button>
+				<Button component={Link} to="/register">
+					Create account
+				</Button>
+				<Button component={Link} to="/login">
+					Sign in
+				</Button>
+			</Stack>
+		</Card>
+	);
+}
+const blank = {
+	Name: "",
+	SKU: "",
+	CategoryId: "",
+	BrandId: "",
+	Price: "",
+	Stock: "",
+	Description: "",
+	ImageUrl: "",
+};
+function Manage({ user }) {
+	const [rows, setRows] = useState([]);
+	const [cats, setCats] = useState([]);
+	const [brands, setBrands] = useState([]);
+	const [p, setP] = useState(blank);
+	const [error, setError] = useState("");
+	const [notice, setNotice] = useState("");
+	const load = () =>
+		Promise.all([
+			api.get("/products/mine"),
+			api.get("/categories"),
+			api.get("/brands"),
+		])
+			.then(([r, c, b]) => {
+				setRows(r.data);
+				setCats(c.data);
+				setBrands(b.data);
+			})
+			.catch((e) => setError(err(e)));
+	useEffect(() => {
+		if (user && user.Role !== "Customer") void load();
+	}, [user]);
+	if (!user || user.Role === "Customer")
+		return (
+			<Alert severity="warning">Seller or administrator access required.</Alert>
+		);
+	const action = async (fn) => {
+		setError("");
+		setNotice("");
+		try {
+			await fn();
+			setNotice("Saved");
+			await load();
+		} catch (e) {
+			setError(err(e));
+		}
+	};
+	return (
+		<>
+			<Typography variant="h4">Product management</Typography>
+			{error && <Alert severity="error">{error}</Alert>}
+			{notice && <Alert severity="success">{notice}</Alert>}
+			<Card sx={{ p: 3, my: 2 }}>
+				<Stack
+					component="form"
+					gap={2}
+					onSubmit={(e) => {
+						e.preventDefault();
+						void action(async () => {
+							await (p.Id
+								? api.put("/products/" + p.Id, p)
+								: api.post("/products", p));
+							setP(blank);
+						});
+					}}
+				>
+					<Typography variant="h6">{p.Id ? "Edit" : "New"} product</Typography>
+					{Object.keys(blank).map((k) =>
+						k === "CategoryId" || k === "BrandId" ? (
+							<TextField
+								key={k}
+								select
+								label={k}
+								value={p[k] ?? ""}
+								onChange={(e) => setP({ ...p, [k]: e.target.value })}
+								required={k === "CategoryId"}
+							>
+								{k === "BrandId" && <MenuItem value="">None</MenuItem>}
+								{(k === "CategoryId" ? cats : brands).map((i) => (
+									<MenuItem key={i.Id} value={i.Id}>
+										{i.Name}
+									</MenuItem>
+								))}
+							</TextField>
+						) : (
+							<React.Fragment key={k}>
+								{field(k, p[k], (v) => setP({ ...p, [k]: v }), {
+									required: ["Name", "SKU", "Price", "Stock"].includes(k),
+									type: ["Price", "Stock"].includes(k) ? "number" : "text",
+									inputProps: { step: k === "Price" ? "0.0001" : "1" },
+								})}
+							</React.Fragment>
+						),
+					)}
+					<Button type="submit" variant="contained">
+						Save product
+					</Button>
+					<Button onClick={() => setP(blank)}>Clear</Button>
+				</Stack>
+			</Card>
+			{rows.map((r) => (
+				<Card key={r.Id} sx={{ p: 2, mb: 1 }}>
+					<Stack direction="row" alignItems="center" gap={2}>
+						<Box flex={1}>
+							{r.Name} · {money(r.Price)} · {r.Stock} units
+						</Box>
+						<Button onClick={() => setP(r)}>Edit</Button>
+						<Button
+							color="error"
+							onClick={() => {
+								if (window.confirm("Deactivate this product?"))
+									void action(() => api.delete("/products/" + r.Id));
+							}}
+						>
+							Delete
+						</Button>
+					</Stack>
+				</Card>
+			))}
+			{user.Role === "Administrator" &&
+				[
+					["categories", cats],
+					["brands", brands],
+				].map(([path, items]) => (
+					<Taxonomy key={path} path={path} items={items} action={action} />
+				))}
+		</>
+	);
+}
+function Taxonomy({ path, items, action }) {
+	const [name, setName] = useState("");
+	const [id, setId] = useState(null);
+	return (
+		<Card sx={{ p: 2, my: 2 }}>
+			<Typography variant="h6">{path}</Typography>
+			<Stack
+				direction="row"
+				component="form"
+				gap={1}
+				onSubmit={(e) => {
+					e.preventDefault();
+					action(async () => {
+						await (id
+							? api.put("/" + path + "/" + id, { name })
+							: api.post("/" + path, { name }));
+						setName("");
+						setId(null);
+					});
+				}}
+			>
+				{field("Name", name, setName, { required: true })}
+				<Button type="submit">Save</Button>
+				<Button
+					onClick={() => {
+						setName("");
+						setId(null);
+					}}
+				>
+					Clear
+				</Button>
+			</Stack>
+			{items.map((i) => (
+				<Stack key={i.Id} direction="row" alignItems="center">
+					<Box flex={1}>{i.Name}</Box>
+					<Button
+						onClick={() => {
+							setId(i.Id);
+							setName(i.Name);
+						}}
+					>
+						Edit
+					</Button>
+					<Button
+						color="error"
+						onClick={() => {
+							if (window.confirm("Delete " + i.Name + "?"))
+								action(() => api.delete("/" + path + "/" + i.Id));
+						}}
+					>
+						Delete
+					</Button>
+				</Stack>
+			))}
+		</Card>
+	);
+}
+function App() {
+	const [user, setUser] = useState(null);
+	const [notice, setNotice] = useState("");
+	const login = (s) => {
+		session = s;
+		setUser(s.user);
+	};
+	useEffect(() => {
+		if (!user) return;
+		const t = setInterval(async () => {
+			try {
+				login(
+					(
+						await api.post("/auth/refresh", {
+							refreshToken: session.refreshToken,
+						})
+					).data,
+				);
+			} catch {
+				session = null;
+				setUser(null);
+				setNotice("Session expired. Sign in again.");
+			}
+		}, 12 * 60000);
+		return () => clearInterval(t);
+	}, [user?.Id]);
+	return (
+		<ThemeProvider theme={theme}>
+			<CssBaseline />
+			<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
+				<Container>
+					<Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+						<Typography
+							component={Link}
+							to="/"
+							sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
+							variant="h5"
+							fontWeight={900}
+						>
+							◈ PrismTech
+						</Typography>
+						{user ? (
+							<>
+								<Typography>
+									{user.Name} · {user.Role}
+								</Typography>
+								{user.Role !== "Customer" && (
+									<Button component={Link} to="/manage">
+										Manage
+									</Button>
+								)}
+								<Button
+									onClick={async () => {
+										try {
+											await api.post("/auth/logout", {
+												refreshToken: session.refreshToken,
+											});
+										} catch {
+											setNotice("Server logout failed; local session cleared.");
+										} finally {
+											session = null;
+											setUser(null);
+										}
+									}}
+								>
+									Logout
+								</Button>
+							</>
+						) : (
+							<>
+								<Button component={Link} to="/login">
+									Sign in
+								</Button>
+								<Button component={Link} to="/register" variant="contained">
+									Register
+								</Button>
+							</>
+						)}
+					</Stack>
+				</Container>
+			</Box>
+			<Container sx={{ py: 4 }}>
+				{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
+				<Routes>
+					<Route path="/" element={<Catalog />} />
+					<Route path="/products/:id" element={<Detail />} />
+					{["login", "register", "forgot", "reset"].map((mode) => (
+						<Route
+							key={mode}
+							path={"/" + mode}
+							element={<AuthForm key={mode} mode={mode} onLogin={login} />}
+						/>
+					))}
+					<Route path="/manage" element={<Manage user={user} />} />
+					<Route path="*" element={<Alert>Page not found</Alert>} />
+				</Routes>
+			</Container>
+		</ThemeProvider>
+	);
+}
+createRoot(document.getElementById("root")).render(
+	<BrowserRouter>
+		<App />
+	</BrowserRouter>,
+);
