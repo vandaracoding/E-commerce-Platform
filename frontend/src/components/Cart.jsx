@@ -144,6 +144,8 @@ export function CartProvider({ api, user, children }) {
 	const clear = () =>
 		action(() => api.delete("/cart"), "Shopping cart cleared");
 
+	const refresh = () => action(() => api.get("/cart"));
+
 	return (
 		<CartContext.Provider
 			value={{
@@ -156,6 +158,7 @@ export function CartProvider({ api, user, children }) {
 				update,
 				remove,
 				clear,
+				refresh,
 			}}
 		>
 			{children}

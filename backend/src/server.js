@@ -7,6 +7,7 @@ import { auth, requireUser, roles } from "./routes/auth.js";
 import { products } from "./routes/products.js";
 import { query, route, fail } from "./utils.js";
 import { cart } from "./routes/cart.js";
+import { wishlist } from "./routes/wishlist.js";
 if (
 	(process.env.JWT_SECRET || "").length < 32 ||
 	process.env.JWT_SECRET.startsWith("replace-with-")
@@ -29,6 +30,8 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/auth", rateLimit({ windowMs: 60000, limit: 30 }), auth);
 app.use("/api/products", products);
 app.use("/api/cart", cart);
+app.use("/api/wishlist", wishlist);
+
 for (const [path, table] of [
 	["categories", "Categories"],
 	["brands", "Brands"],

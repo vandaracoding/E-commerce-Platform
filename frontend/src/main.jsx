@@ -32,6 +32,13 @@ import {
 	Pagination,
 } from "@mui/material";
 import axios from "axios";
+import {
+	WishlistProvider,
+	WishlistButton,
+	WishlistPage,
+	WishlistToggleButton,
+} from "./components/Wishlist.jsx";
+
 const api = axios.create({
 	baseURL: import.meta.env.VITE_API_URL || "/api",
 	timeout: 15000,
@@ -192,7 +199,20 @@ function Catalog() {
 							}}
 						>
 							{data.rows.map((p) => (
-								<Card key={p.Id}>
+								<Card key={p.Id} sx={{ position: "relative" }}>
+									<Box
+										sx={{
+											position: "absolute",
+											top: 8,
+											right: 8,
+											zIndex: 1,
+											bgcolor: "white",
+											borderRadius: "50%",
+										}}
+									>
+										<WishlistToggleButton product={p} />
+									</Box>
+
 									<ProductImage p={p} />
 									<CardContent>
 										<Typography color="text.secondary">
@@ -275,7 +295,11 @@ function Detail() {
 					{product.Description || "No description available."}
 				</Typography>
 				<Stack spacing={2}>
-					<AddToCartButton product={product} />
+					<Stack direction="row" spacing={2} alignItems="center">
+						<AddToCartButton product={product} />
+
+						<WishlistToggleButton product={product} />
+					</Stack>
 
 					<Button component={Link} to="/">
 						Back to catalog
@@ -573,80 +597,90 @@ function App() {
 	return (
 		<ThemeProvider theme={theme}>
 			<CartProvider api={api} user={user}>
-				<CssBaseline />
-				<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
-					<Container>
-						<Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
-							<Typography
-								component={Link}
-								to="/"
-								sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
-								variant="h5"
-								fontWeight={900}
+				<WishlistProvider api={api} user={user}>
+					<CssBaseline />
+					<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
+						<Container>
+							<Stack
+								direction="row"
+								flexWrap="wrap"
+								alignItems="center"
+								gap={1}
 							>
-								◈ PrismTech
-							</Typography>
-							{user ? (
-								<>
-									<CartButton />
+								<Typography
+									component={Link}
+									to="/"
+									sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
+									variant="h5"
+									fontWeight={900}
+								>
+									◈ PrismTech
+								</Typography>
+								{user ? (
+									<>
+										<WishlistButton />
+										<CartButton />
 
-									<Typography>
-										{user.Name} · {user.Role}
-									</Typography>
-									{user.Role !== "Customer" && (
-										<Button component={Link} to="/manage">
-											Manage
+										<Typography>
+											{user.Name} · {user.Role}
+										</Typography>
+
+										{user.Role !== "Customer" && (
+											<Button component={Link} to="/manage">
+												Manage
+											</Button>
+										)}
+										<Button
+											onClick={async () => {
+												try {
+													await api.post("/auth/logout", {
+														refreshToken: session.refreshToken,
+													});
+												} catch {
+													setNotice(
+														"Server logout failed; local session cleared.",
+													);
+												} finally {
+													session = null;
+													setUser(null);
+												}
+											}}
+										>
+											Logout
 										</Button>
-									)}
-									<Button
-										onClick={async () => {
-											try {
-												await api.post("/auth/logout", {
-													refreshToken: session.refreshToken,
-												});
-											} catch {
-												setNotice(
-													"Server logout failed; local session cleared.",
-												);
-											} finally {
-												session = null;
-												setUser(null);
-											}
-										}}
-									>
-										Logout
-									</Button>
-								</>
-							) : (
-								<>
-									<Button component={Link} to="/login">
-										Sign in
-									</Button>
-									<Button component={Link} to="/register" variant="contained">
-										Register
-									</Button>
-								</>
-							)}
-						</Stack>
+									</>
+								) : (
+									<>
+										<Button component={Link} to="/login">
+											Sign in
+										</Button>
+										<Button component={Link} to="/register" variant="contained">
+											Register
+										</Button>
+									</>
+								)}
+							</Stack>
+						</Container>
+					</Box>
+					<Container sx={{ py: 4 }}>
+						{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
+						<Routes>
+							<Route path="/" element={<Catalog />} />
+							<Route path="/products/:id" element={<Detail />} />
+							{["login", "register", "forgot", "reset"].map((mode) => (
+								<Route
+									key={mode}
+									path={"/" + mode}
+									element={<AuthForm key={mode} mode={mode} onLogin={login} />}
+								/>
+							))}
+							<Route path="/cart" element={<CartPage />} />
+							<Route path="/wishlist" element={<WishlistPage />} />
+							<Route path="/manage" element={<Manage user={user} />} />
+							<Route path="*" element={<Alert>Page not found</Alert>} />
+						</Routes>
 					</Container>
-				</Box>
-				<Container sx={{ py: 4 }}>
-					{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
-					<Routes>
-						<Route path="/" element={<Catalog />} />
-						<Route path="/products/:id" element={<Detail />} />
-						{["login", "register", "forgot", "reset"].map((mode) => (
-							<Route
-								key={mode}
-								path={"/" + mode}
-								element={<AuthForm key={mode} mode={mode} onLogin={login} />}
-							/>
-						))}
-						<Route path="/cart" element={<CartPage />} />
-						<Route path="/manage" element={<Manage user={user} />} />
-						<Route path="*" element={<Alert>Page not found</Alert>} />
-					</Routes>
-				</Container>
+				</WishlistProvider>
 			</CartProvider>
 		</ThemeProvider>
 	);
