@@ -226,7 +226,19 @@ export function CheckoutPage({ api, user }) {
 						</Alert>
 					)}
 
-					<Button component={Link} to="/" variant="contained">
+					<Button
+						component={Link}
+						to={`/orders/${order.orderId}`}
+						variant="contained"
+					>
+						View order details
+					</Button>
+
+					<Button component={Link} to="/orders" variant="outlined">
+						My orders
+					</Button>
+
+					<Button component={Link} to="/">
 						Continue shopping
 					</Button>
 				</Stack>

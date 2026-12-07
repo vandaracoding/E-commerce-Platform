@@ -39,6 +39,11 @@ import {
 	WishlistToggleButton,
 } from "./components/Wishlist.jsx";
 import { CheckoutPage } from "./components/Checkout.jsx";
+import {
+	OrdersPage,
+	OrderDetailPage,
+	AdminOrdersPage,
+} from "./components/Orders.jsx";
 
 const api = axios.create({
 	baseURL: import.meta.env.VITE_API_URL || "/api",
@@ -621,6 +626,9 @@ function App() {
 									<>
 										<WishlistButton />
 										<CartButton />
+										<Button component={Link} to="/orders">
+											My Orders
+										</Button>
 
 										<Typography>
 											{user.Name} · {user.Role}
@@ -631,6 +639,12 @@ function App() {
 												Manage
 											</Button>
 										)}
+										{user?.Role === "Administrator" && (
+											<Button component={Link} to="/admin/orders">
+												Manage Orders
+											</Button>
+										)}
+
 										<Button
 											onClick={async () => {
 												try {
@@ -683,6 +697,34 @@ function App() {
 								path="/checkout"
 								element={
 									<CheckoutPage
+										key={user?.Id ?? "guest"}
+										api={api}
+										user={user}
+									/>
+								}
+							/>
+							<Route
+								path="/orders"
+								element={
+									<OrdersPage key={user?.Id ?? "guest"} api={api} user={user} />
+								}
+							/>
+
+							<Route
+								path="/orders/:id"
+								element={
+									<OrderDetailPage
+										key={user?.Id ?? "guest"}
+										api={api}
+										user={user}
+									/>
+								}
+							/>
+
+							<Route
+								path="/admin/orders"
+								element={
+									<AdminOrdersPage
 										key={user?.Id ?? "guest"}
 										api={api}
 										user={user}
