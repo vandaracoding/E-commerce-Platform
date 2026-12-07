@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 
 const migrations = ["001_catalog.sql", "003_auth_products.sql",
 	"005_cart.sql",
+	"006_wishlist.sql",
+	"007_checkout.sql",
 ];
 
 try {
@@ -12,14 +14,12 @@ try {
 
 	for (const name of migrations) {
 		// Migrations must run sequentially, in order.
-		const sql = await readFile(
-			// NOSONAR
+		const sql = await readFile( // NOSONAR
 			new URL("../../database/" + name, import.meta.url),
 			"utf8",
 		);
 
-		await db.transaction(async (transaction) => {
-			// NOSONAR
+		await db.transaction(async (transaction) => { // NOSONAR
 			await db.query(sql, { transaction });
 		});
 

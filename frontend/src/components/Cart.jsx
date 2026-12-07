@@ -2,6 +2,7 @@ import React, {
 	createContext,
 	useContext,
 	useEffect,
+	useMemo,
 	useState,
 	useRef,
 } from "react";
@@ -86,81 +87,83 @@ export function CartProvider({ api, user, children }) {
 		};
 	}, [api, user?.Id]);
 
-	async function action(request, message) {
-		if (!user || pending.current) return false;
+	const value = useMemo(() => {
+		async function action(request, message) {
+			if (!user || pending.current) return false;
 
-		const current = generation.current;
+			const current = generation.current;
 
-		pending.current = true;
-		setBusy(true);
-		setError("");
+			pending.current = true;
+			setBusy(true);
+			setError("");
 
-		try {
-			const response = await request();
+			try {
+				const response = await request();
 
-			if (current !== generation.current) {
+				if (current !== generation.current) {
+					return false;
+				}
+
+				setData(response.data);
+
+				if (message) setNotice(message);
+
+				return true;
+			} catch (error) {
+				if (current === generation.current) {
+					setError(errorMessage(error));
+				}
+
 				return false;
-			}
-
-			setData(response.data);
-
-			if (message) setNotice(message);
-
-			return true;
-		} catch (error) {
-			if (current === generation.current) {
-				setError(errorMessage(error));
-			}
-
-			return false;
-		} finally {
-			if (current === generation.current) {
-				pending.current = false;
-				setBusy(false);
+			} finally {
+				if (current === generation.current) {
+					pending.current = false;
+					setBusy(false);
+				}
 			}
 		}
-	}
 
-	const add = (productId, quantity = 1) =>
-		action(
-			() =>
-				api.post("/cart/items", {
-					productId,
+		const add = (productId, quantity = 1) =>
+			action(
+				() =>
+					api.post("/cart/items", {
+						productId,
+						quantity,
+					}),
+				"Product added to cart",
+			);
+
+		const update = (id, quantity) =>
+			action(() =>
+				api.put(`/cart/items/${id}`, {
 					quantity,
 				}),
-			"Product added to cart",
-		);
+			);
 
-	const update = (id, quantity) =>
-		action(() =>
-			api.put(`/cart/items/${id}`, {
-				quantity,
-			}),
-		);
+		const remove = (id) =>
+			action(() => api.delete(`/cart/items/${id}`), "Product removed");
 
-	const remove = (id) =>
-		action(() => api.delete(`/cart/items/${id}`), "Product removed");
+		const clear = () =>
+			action(() => api.delete("/cart"), "Shopping cart cleared");
 
-	const clear = () =>
-		action(() => api.delete("/cart"), "Shopping cart cleared");
+		const refresh = () => action(() => api.get("/cart"));
 
-	const refresh = () => action(() => api.get("/cart"));
+		return {
+			user,
+			data,
+			busy,
+			error,
+			setError,
+			add,
+			update,
+			remove,
+			clear,
+			refresh,
+		};
+	}, [api, user, data, busy, error]);
 
 	return (
-		<CartContext.Provider
-			value={{
-				user,
-				data,
-				busy,
-				error,
-				setError,
-				add,
-				update,
-				remove,
-				clear,
-				refresh,
-			}}
-		>
+		<CartContext.Provider value={value}>
 			{children}
 
 			<Snackbar
@@ -466,13 +469,16 @@ export function CartPage() {
 							<Typography fontWeight={800}>{money(data.subtotal)}</Typography>
 						</Stack>
 
-						<Button variant="contained" size="large" fullWidth disabled>
+						<Button
+							component={Link}
+							to="/checkout"
+							variant="contained"
+							size="large"
+							fullWidth
+							disabled={busy || !data.canCheckout}
+						>
 							Proceed to checkout
 						</Button>
-
-						<Typography variant="caption" color="text.secondary">
-							Checkout will be available in Phase 3.4.
-						</Typography>
 					</Stack>
 				</Card>
 			</Box>

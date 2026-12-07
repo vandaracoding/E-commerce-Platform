@@ -38,6 +38,7 @@ import {
 	WishlistPage,
 	WishlistToggleButton,
 } from "./components/Wishlist.jsx";
+import { CheckoutPage } from "./components/Checkout.jsx";
 
 const api = axios.create({
 	baseURL: import.meta.env.VITE_API_URL || "/api",
@@ -678,6 +679,16 @@ function App() {
 							<Route path="/wishlist" element={<WishlistPage />} />
 							<Route path="/manage" element={<Manage user={user} />} />
 							<Route path="*" element={<Alert>Page not found</Alert>} />
+							<Route
+								path="/checkout"
+								element={
+									<CheckoutPage
+										key={user?.Id ?? "guest"}
+										api={api}
+										user={user}
+									/>
+								}
+							/>
 						</Routes>
 					</Container>
 				</WishlistProvider>
