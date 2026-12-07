@@ -1,10 +1,13 @@
 import { db } from "./db.js";
 import { readFile } from "node:fs/promises";
 
-const migrations = ["001_catalog.sql", "003_auth_products.sql",
+const migrations = [
+	"001_catalog.sql",
+	"003_auth_products.sql",
 	"005_cart.sql",
 	"006_wishlist.sql",
 	"007_checkout.sql",
+	"008_inventory_control.sql",
 ];
 
 try {

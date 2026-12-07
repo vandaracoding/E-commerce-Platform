@@ -157,11 +157,44 @@ products.post(
 	requireUser,
 	roles("Seller", "Administrator"),
 	route(async (req, res) => {
-		const p = productInput(req.body);
+		const p = productInput({
+			...req.body,
+			// Stock changes only through /api/inventory.
+			Stock: 0,
+		});
+
 		const [row] = await query(
-			"INSERT dbo.Products(CategoryId,BrandId,SKU,Name,Price,Stock,Description,ImageUrl,SellerId) OUTPUT inserted.Id VALUES (:category,:brand,:sku,:name,:price,:stock,:description,:image,:seller)",
-			{ ...p, seller: req.user.Id },
+			`
+            INSERT INTO dbo.Products (
+                CategoryId,
+                BrandId,
+                SKU,
+                Name,
+                Price,
+                Stock,
+                Description,
+                ImageUrl,
+                SellerId
+            )
+            OUTPUT inserted.Id
+            VALUES (
+                :category,
+                :brand,
+                :sku,
+                :name,
+                :price,
+                0,
+                :description,
+                :image,
+                :seller
+            )
+        `,
+			{
+				...p,
+				seller: req.user.Id,
+			},
 		);
+
 		res.status(201).json(row);
 	}),
 );
@@ -170,9 +203,34 @@ products.put(
 	requireUser,
 	roles("Seller", "Administrator"),
 	route(async (req, res) => {
-		const p = productInput(req.body);
+		const p = productInput({
+			...req.body,
+			// Stock changes only through /api/inventory.
+			Stock: 0,
+		});
+
 		const rows = await query(
-			"UPDATE dbo.Products SET CategoryId=:category,BrandId=:brand,SKU=:sku,Name=:name,Price=:price,Stock=:stock,Description=:description,ImageUrl=:image,UpdatedAt=SYSUTCDATETIME() OUTPUT inserted.Id WHERE Id=:id AND Active=1 AND (:admin=1 OR SellerId=:seller)",
+			`
+            UPDATE dbo.Products
+            SET
+                CategoryId = :category,
+                BrandId = :brand,
+                SKU = :sku,
+                Name = :name,
+                Price = :price,
+                Description = :description,
+                ImageUrl = :image,
+                UpdatedAt = SYSUTCDATETIME()
+
+            OUTPUT inserted.Id
+
+            WHERE Id = :id
+              AND Active = 1
+              AND (
+                  :admin = 1
+                  OR SellerId = :seller
+              )
+        `,
 			{
 				...p,
 				id: req.params.id,
@@ -180,7 +238,11 @@ products.put(
 				admin: req.user.Role === "Administrator" ? 1 : 0,
 			},
 		);
-		if (!rows.length) fail(404, "Product not found");
+
+		if (!rows.length) {
+			fail(404, "Product not found");
+		}
+
 		res.json(rows[0]);
 	}),
 );

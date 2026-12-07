@@ -11,6 +11,7 @@ import { wishlist } from "./routes/wishlist.js";
 import { addresses } from "./routes/addresses.js";
 import { checkout } from "./routes/checkout.js";
 import { orders } from "./routes/orders.js";
+import { inventory } from "./routes/inventory.js";
 if (
 	(process.env.JWT_SECRET || "").length < 32 ||
 	process.env.JWT_SECRET.startsWith("replace-with-")
@@ -37,6 +38,7 @@ app.use("/api/wishlist", wishlist);
 app.use("/api/addresses", addresses);
 app.use("/api/checkout", checkout);
 app.use("/api/orders", orders);
+app.use("/api/inventory", inventory);
 
 for (const [path, table] of [
 	["categories", "Categories"],

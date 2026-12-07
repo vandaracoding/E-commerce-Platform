@@ -44,6 +44,7 @@ import {
 	OrderDetailPage,
 	AdminOrdersPage,
 } from "./components/Orders.jsx";
+import { InventoryPage } from "./components/Inventory.jsx";
 
 const api = axios.create({
 	baseURL: import.meta.env.VITE_API_URL || "/api",
@@ -394,7 +395,6 @@ const blank = {
 	CategoryId: "",
 	BrandId: "",
 	Price: "",
-	Stock: "",
 	Description: "",
 	ImageUrl: "",
 };
@@ -446,10 +446,24 @@ function Manage({ user }) {
 					gap={2}
 					onSubmit={(e) => {
 						e.preventDefault();
+
 						void action(async () => {
-							await (p.Id
-								? api.put("/products/" + p.Id, p)
-								: api.post("/products", p));
+							const payload = {
+								Name: p.Name,
+								SKU: p.SKU,
+								CategoryId: p.CategoryId,
+								BrandId: p.BrandId,
+								Price: p.Price,
+								Description: p.Description,
+								ImageUrl: p.ImageUrl,
+							};
+
+							if (p.Id) {
+								await api.put("/products/" + p.Id, payload);
+							} else {
+								await api.post("/products", payload);
+							}
+
 							setP(blank);
 						});
 					}}
@@ -475,12 +489,36 @@ function Manage({ user }) {
 						) : (
 							<React.Fragment key={k}>
 								{field(k, p[k], (v) => setP({ ...p, [k]: v }), {
-									required: ["Name", "SKU", "Price", "Stock"].includes(k),
-									type: ["Price", "Stock"].includes(k) ? "number" : "text",
-									inputProps: { step: k === "Price" ? "0.0001" : "1" },
+									required: ["Name", "SKU", "Price"].includes(k),
+									type: k === "Price" ? "number" : "text",
+									inputProps: {
+										step: k === "Price" ? "0.0001" : undefined,
+									},
 								})}
 							</React.Fragment>
 						),
+					)}
+					{p.Id ? (
+						<TextField
+							label="Current stock"
+							value={p.Stock ?? 0}
+							slotProps={{
+								input: { readOnly: true },
+							}}
+							helperText="Stock can only be changed through Inventory Management."
+							fullWidth
+						/>
+					) : (
+						<Alert severity="info">
+							New products start with zero stock. An administrator must receive
+							stock through Inventory Management.
+						</Alert>
+					)}
+
+					{user.Role === "Administrator" && (
+						<Button component={Link} to="/admin/inventory" variant="outlined">
+							Go to Inventory Management
+						</Button>
 					)}
 					<Button type="submit" variant="contained">
 						Save product
@@ -644,6 +682,11 @@ function App() {
 												Manage Orders
 											</Button>
 										)}
+										{String(user?.Role).toLowerCase() === "administrator" && (
+											<Button component={Link} to="/admin/inventory">
+												Inventory
+											</Button>
+										)}
 
 										<Button
 											onClick={async () => {
@@ -730,6 +773,10 @@ function App() {
 										user={user}
 									/>
 								}
+							/>
+							<Route
+								path="/admin/inventory"
+								element={<InventoryPage api={api} user={user} />}
 							/>
 						</Routes>
 					</Container>
