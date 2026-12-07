@@ -1,2 +1,35 @@
-import {db} from './db.js'; import {readFile} from 'node:fs/promises';
-try { await db.authenticate(); for(const name of ['001_catalog.sql','003_auth_products.sql']) {const sql=await readFile(new URL('../../database/'+name,import.meta.url),'utf8'); await db.transaction(transaction=>db.query(sql,{transaction})); console.log(name+' applied');} } finally {await db.close();}
+import { db } from "./db.js";
+import { readFile } from "node:fs/promises";
+
+const migrations = ["001_catalog.sql", "003_auth_products.sql",
+	"005_cart.sql",
+];
+
+try {
+	await db.authenticate();
+
+	console.log("SQL Server connected successfully.");
+
+	for (const name of migrations) {
+		// Migrations must run sequentially, in order.
+		const sql = await readFile(
+			// NOSONAR
+			new URL("../../database/" + name, import.meta.url),
+			"utf8",
+		);
+
+		await db.transaction(async (transaction) => {
+			// NOSONAR
+			await db.query(sql, { transaction });
+		});
+
+		console.log(`${name} applied successfully.`);
+	}
+
+	console.log("All database migrations completed.");
+} catch (error) {
+	console.error("Migration failed:", error.message);
+	process.exitCode = 1;
+} finally {
+	await db.close();
+}

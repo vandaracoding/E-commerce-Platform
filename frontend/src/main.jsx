@@ -10,6 +10,12 @@ import {
 	useNavigate,
 } from "react-router-dom";
 import {
+	CartProvider,
+	CartButton,
+	CartPage,
+	AddToCartButton,
+} from "./components/Cart.jsx";
+import {
 	ThemeProvider,
 	createTheme,
 	CssBaseline,
@@ -198,6 +204,8 @@ function Catalog() {
 										<Button component={Link} to={"/products/" + p.Id}>
 											View details
 										</Button>
+
+										<AddToCartButton product={p} />
 									</CardContent>
 								</Card>
 							))}
@@ -266,9 +274,13 @@ function Detail() {
 				<Typography sx={{ my: 2 }}>
 					{product.Description || "No description available."}
 				</Typography>
-				<Button component={Link} to="/">
-					Back to catalog
-				</Button>
+				<Stack spacing={2}>
+					<AddToCartButton product={product} />
+
+					<Button component={Link} to="/">
+						Back to catalog
+					</Button>
+				</Stack>
 			</CardContent>
 		</Card>
 	);
@@ -560,75 +572,82 @@ function App() {
 	}, [user?.Id]);
 	return (
 		<ThemeProvider theme={theme}>
-			<CssBaseline />
-			<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
-				<Container>
-					<Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
-						<Typography
-							component={Link}
-							to="/"
-							sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
-							variant="h5"
-							fontWeight={900}
-						>
-							◈ PrismTech
-						</Typography>
-						{user ? (
-							<>
-								<Typography>
-									{user.Name} · {user.Role}
-								</Typography>
-								{user.Role !== "Customer" && (
-									<Button component={Link} to="/manage">
-										Manage
+			<CartProvider api={api} user={user}>
+				<CssBaseline />
+				<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
+					<Container>
+						<Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+							<Typography
+								component={Link}
+								to="/"
+								sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
+								variant="h5"
+								fontWeight={900}
+							>
+								◈ PrismTech
+							</Typography>
+							{user ? (
+								<>
+									<CartButton />
+
+									<Typography>
+										{user.Name} · {user.Role}
+									</Typography>
+									{user.Role !== "Customer" && (
+										<Button component={Link} to="/manage">
+											Manage
+										</Button>
+									)}
+									<Button
+										onClick={async () => {
+											try {
+												await api.post("/auth/logout", {
+													refreshToken: session.refreshToken,
+												});
+											} catch {
+												setNotice(
+													"Server logout failed; local session cleared.",
+												);
+											} finally {
+												session = null;
+												setUser(null);
+											}
+										}}
+									>
+										Logout
 									</Button>
-								)}
-								<Button
-									onClick={async () => {
-										try {
-											await api.post("/auth/logout", {
-												refreshToken: session.refreshToken,
-											});
-										} catch {
-											setNotice("Server logout failed; local session cleared.");
-										} finally {
-											session = null;
-											setUser(null);
-										}
-									}}
-								>
-									Logout
-								</Button>
-							</>
-						) : (
-							<>
-								<Button component={Link} to="/login">
-									Sign in
-								</Button>
-								<Button component={Link} to="/register" variant="contained">
-									Register
-								</Button>
-							</>
-						)}
-					</Stack>
+								</>
+							) : (
+								<>
+									<Button component={Link} to="/login">
+										Sign in
+									</Button>
+									<Button component={Link} to="/register" variant="contained">
+										Register
+									</Button>
+								</>
+							)}
+						</Stack>
+					</Container>
+				</Box>
+				<Container sx={{ py: 4 }}>
+					{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
+					<Routes>
+						<Route path="/" element={<Catalog />} />
+						<Route path="/products/:id" element={<Detail />} />
+						{["login", "register", "forgot", "reset"].map((mode) => (
+							<Route
+								key={mode}
+								path={"/" + mode}
+								element={<AuthForm key={mode} mode={mode} onLogin={login} />}
+							/>
+						))}
+						<Route path="/cart" element={<CartPage />} />
+						<Route path="/manage" element={<Manage user={user} />} />
+						<Route path="*" element={<Alert>Page not found</Alert>} />
+					</Routes>
 				</Container>
-			</Box>
-			<Container sx={{ py: 4 }}>
-				{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
-				<Routes>
-					<Route path="/" element={<Catalog />} />
-					<Route path="/products/:id" element={<Detail />} />
-					{["login", "register", "forgot", "reset"].map((mode) => (
-						<Route
-							key={mode}
-							path={"/" + mode}
-							element={<AuthForm key={mode} mode={mode} onLogin={login} />}
-						/>
-					))}
-					<Route path="/manage" element={<Manage user={user} />} />
-					<Route path="*" element={<Alert>Page not found</Alert>} />
-				</Routes>
-			</Container>
+			</CartProvider>
 		</ThemeProvider>
 	);
 }
