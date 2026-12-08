@@ -5,8 +5,11 @@
 	"scripts": {
 		"start": "node src/server.js",
 		"dev": "node --watch src/server.js",
+		"test": "node --test src/tests/validation.test.js",
 		"migrate": "node src/migrate.js",
-		"test": "node --test"
+		"start:test": "node --env-file=.env.test src/server.js",
+		"migrate:test": "node --env-file=.env.test src/migrate.js",
+		"test:integration": "node --env-file=.env.test --test src/tests/integration/commerce.test.js"
 	},
 	"dependencies": {
 		"express": "^4.21.2",
