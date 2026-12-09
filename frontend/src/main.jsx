@@ -17,7 +17,6 @@ import {
 } from "./components/Cart.jsx";
 import {
 	ThemeProvider,
-	createTheme,
 	CssBaseline,
 	Container,
 	Box,
@@ -31,7 +30,13 @@ import {
 	MenuItem,
 	Pagination,
 } from "@mui/material";
-import axios from "axios";
+import {
+	api,
+	setAccessToken,
+	clearAccessToken,
+	getApiError,
+} from "./services/api.js";
+import theme from "./theme/theme.js";
 import {
 	WishlistProvider,
 	WishlistButton,
@@ -45,21 +50,8 @@ import {
 	AdminOrdersPage,
 } from "./components/Orders.jsx";
 import { InventoryPage } from "./components/Inventory.jsx";
-
-const api = axios.create({
-	baseURL: import.meta.env.VITE_API_URL || "/api",
-	timeout: 15000,
-});
 let session = null;
-api.interceptors.request.use((c) => {
-	if (session) c.headers.Authorization = "Bearer " + session.accessToken;
-	return c;
-});
-const theme = createTheme({
-	palette: { primary: { main: "#5945e8" }, background: { default: "#f5f6fa" } },
-	shape: { borderRadius: 14 },
-});
-const err = (e) => e.response?.data?.error || "Cannot connect to the API";
+const err = getApiError;
 const money = (p) => "$" + Number(p).toFixed(2);
 const field = (label, value, change, props = {}) => (
 	<TextField
@@ -617,27 +609,36 @@ function App() {
 	const [notice, setNotice] = useState("");
 	const login = (s) => {
 		session = s;
+
+		setAccessToken(s.accessToken);
+
 		setUser(s.user);
 	};
+
 	useEffect(() => {
 		if (!user) return;
+
 		const t = setInterval(async () => {
 			try {
-				login(
-					(
-						await api.post("/auth/refresh", {
-							refreshToken: session.refreshToken,
-						})
-					).data,
-				);
+				const response = await api.post("/auth/refresh", {
+					refreshToken: session.refreshToken,
+				});
+
+				login(response.data);
 			} catch {
 				session = null;
+
+				clearAccessToken();
+
 				setUser(null);
+
 				setNotice("Session expired. Sign in again.");
 			}
 		}, 12 * 60000);
+
 		return () => clearInterval(t);
 	}, [user?.Id]);
+
 	return (
 		<ThemeProvider theme={theme}>
 			<CartProvider api={api} user={user}>
@@ -691,15 +692,20 @@ function App() {
 										<Button
 											onClick={async () => {
 												try {
-													await api.post("/auth/logout", {
-														refreshToken: session.refreshToken,
-													});
+													if (session?.refreshToken) {
+														await api.post("/auth/logout", {
+															refreshToken: session.refreshToken,
+														});
+													}
 												} catch {
 													setNotice(
 														"Server logout failed; local session cleared.",
 													);
 												} finally {
 													session = null;
+
+													clearAccessToken();
+
 													setUser(null);
 												}
 											}}
