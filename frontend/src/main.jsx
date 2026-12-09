@@ -30,12 +30,10 @@ import {
 	MenuItem,
 	Pagination,
 } from "@mui/material";
-import {
-	api,
-	setAccessToken,
-	clearAccessToken,
-	getApiError,
-} from "./services/api.js";
+import { api, getApiError } from "./services/api.js";
+import authService from "./services/authService.js";
+import { AuthProvider } from "./contexts/AuthContext.jsx";
+import useAuth from "./hooks/useAuth.js";
 import theme from "./theme/theme.js";
 import {
 	WishlistProvider,
@@ -50,7 +48,6 @@ import {
 	AdminOrdersPage,
 } from "./components/Orders.jsx";
 import { InventoryPage } from "./components/Inventory.jsx";
-let session = null;
 const err = getApiError;
 const money = (p) => "$" + Number(p).toFixed(2);
 const field = (label, value, change, props = {}) => (
@@ -315,33 +312,68 @@ const authFields = {
 	reset: ["password"],
 };
 const inputTypes = { email: "email", password: "password" };
-function AuthForm({ mode, onLogin }) {
+
+function AuthForm({ mode }) {
+	const { login, loading } = useAuth();
+
 	const [values, setValues] = useState({});
 	const [message, setMessage] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [params] = useSearchParams(),
-		navigate = useNavigate();
+
+	const [params] = useSearchParams();
+	const navigate = useNavigate();
+
 	const submit = async (e) => {
 		e.preventDefault();
+
 		setError("");
 		setMessage("");
 		setBusy(true);
+
 		try {
-			const r = await api.post("/auth/" + mode, {
+			const payload = {
 				...values,
 				token: params.get("token"),
-			});
-			if (mode === "login") {
-				onLogin(r.data);
-				navigate("/");
-			} else setMessage(r.data.message);
+			};
+
+			switch (mode) {
+				case "login":
+					await login(payload);
+					navigate("/", { replace: true });
+					break;
+
+				case "register": {
+					const data = await authService.register(payload);
+
+					setMessage(data.message);
+					break;
+				}
+
+				case "forgot": {
+					const data = await authService.forgotPassword(payload);
+
+					setMessage(data.message);
+					break;
+				}
+
+				case "reset": {
+					const data = await authService.resetPassword(payload);
+
+					setMessage(data.message);
+					break;
+				}
+
+				default:
+					throw new Error("Unsupported authentication mode.");
+			}
 		} catch (e) {
 			setError(err(e));
 		} finally {
 			setBusy(false);
 		}
 	};
+
 	return (
 		<Card sx={{ maxWidth: 460, mx: "auto", p: 3 }}>
 			<Typography variant="h4" mb={3}>
@@ -354,26 +386,42 @@ function AuthForm({ mode, onLogin }) {
 					}[mode]
 				}
 			</Typography>
+
 			<Stack component="form" onSubmit={submit} gap={2}>
 				{authFields[mode].map((k) => (
 					<React.Fragment key={k}>
-						{field(k, values[k], (v) => setValues((x) => ({ ...x, [k]: v })), {
-							required: true,
-							type: inputTypes[k] || "text",
-						})}
+						{field(
+							k,
+							values[k],
+							(v) =>
+								setValues((x) => ({
+									...x,
+									[k]: v,
+								})),
+							{
+								required: true,
+								type: inputTypes[k] || "text",
+							},
+						)}
 					</React.Fragment>
 				))}
+
 				{error && <Alert severity="error">{error}</Alert>}
+
 				{message && <Alert severity="success">{message}</Alert>}
-				<Button disabled={busy} variant="contained" type="submit">
-					Submit
+
+				<Button disabled={busy || loading} variant="contained" type="submit">
+					{busy ? "Please wait..." : "Submit"}
 				</Button>
+
 				<Button component={Link} to="/forgot">
 					Forgot password?
 				</Button>
+
 				<Button component={Link} to="/register">
 					Create account
 				</Button>
+
 				<Button component={Link} to="/login">
 					Sign in
 				</Button>
@@ -431,7 +479,11 @@ function Manage({ user }) {
 		<>
 			<Typography variant="h4">Product management</Typography>
 			{error && <Alert severity="error">{error}</Alert>}
-			{notice && <Alert severity="success">{notice}</Alert>}
+			{notice && (
+				<Alert severity="warning" onClose={clearNotice} sx={{ mb: 2 }}>
+					{notice}
+				</Alert>
+			)}
 			<Card sx={{ p: 3, my: 2 }}>
 				<Stack
 					component="form"
@@ -605,40 +657,7 @@ function Taxonomy({ path, items, action }) {
 	);
 }
 function App() {
-	const [user, setUser] = useState(null);
-	const [notice, setNotice] = useState("");
-	const login = (s) => {
-		session = s;
-
-		setAccessToken(s.accessToken);
-
-		setUser(s.user);
-	};
-
-	useEffect(() => {
-		if (!user) return;
-
-		const t = setInterval(async () => {
-			try {
-				const response = await api.post("/auth/refresh", {
-					refreshToken: session.refreshToken,
-				});
-
-				login(response.data);
-			} catch {
-				session = null;
-
-				clearAccessToken();
-
-				setUser(null);
-
-				setNotice("Session expired. Sign in again.");
-			}
-		}, 12 * 60000);
-
-		return () => clearInterval(t);
-	}, [user?.Id]);
-
+	const { user, logout, loading, notice, clearNotice } = useAuth();
 	return (
 		<ThemeProvider theme={theme}>
 			<CartProvider api={api} user={user}>
@@ -688,29 +707,8 @@ function App() {
 												Inventory
 											</Button>
 										)}
-
-										<Button
-											onClick={async () => {
-												try {
-													if (session?.refreshToken) {
-														await api.post("/auth/logout", {
-															refreshToken: session.refreshToken,
-														});
-													}
-												} catch {
-													setNotice(
-														"Server logout failed; local session cleared.",
-													);
-												} finally {
-													session = null;
-
-													clearAccessToken();
-
-													setUser(null);
-												}
-											}}
-										>
-											Logout
+										<Button onClick={logout} disabled={loading}>
+											{loading ? "Please wait..." : "Logout"}
 										</Button>
 									</>
 								) : (
@@ -735,7 +733,7 @@ function App() {
 								<Route
 									key={mode}
 									path={"/" + mode}
-									element={<AuthForm key={mode} mode={mode} onLogin={login} />}
+									element={<AuthForm key={mode} mode={mode} />}
 								/>
 							))}
 							<Route path="/cart" element={<CartPage />} />
@@ -793,6 +791,8 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(
 	<BrowserRouter>
-		<App />
+		<AuthProvider>
+			<App />
+		</AuthProvider>
 	</BrowserRouter>,
 );
