@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
+import AppRoutes from "./app/routes.jsx";
+import { ROLES } from "./constants/roles.js";
 import { createRoot } from "react-dom/client";
 import {
 	BrowserRouter,
-	Routes,
-	Route,
 	Link,
 	useParams,
 	useSearchParams,
 	useNavigate,
+	useLocation,
 } from "react-router-dom";
 import {
 	CartProvider,
@@ -41,13 +42,6 @@ import {
 	WishlistPage,
 	WishlistToggleButton,
 } from "./components/Wishlist.jsx";
-import { CheckoutPage } from "./components/Checkout.jsx";
-import {
-	OrdersPage,
-	OrderDetailPage,
-	AdminOrdersPage,
-} from "./components/Orders.jsx";
-import { InventoryPage } from "./components/Inventory.jsx";
 const err = getApiError;
 const money = (p) => "$" + Number(p).toFixed(2);
 const field = (label, value, change, props = {}) => (
@@ -323,6 +317,21 @@ function AuthForm({ mode }) {
 
 	const [params] = useSearchParams();
 	const navigate = useNavigate();
+	const location = useLocation();
+	const from = location.state?.from;
+
+	const requestedPath = from?.pathname;
+
+	const isSafePath =
+		typeof requestedPath === "string" &&
+		requestedPath.startsWith("/") &&
+		!requestedPath.startsWith("//") &&
+		!requestedPath.includes("\\") &&
+		!["/login", "/register", "/unauthorized"].includes(requestedPath);
+
+	const returnPath = isSafePath
+		? requestedPath + (from.search || "") + (from.hash || "")
+		: "/";
 
 	const submit = async (e) => {
 		e.preventDefault();
@@ -340,7 +349,9 @@ function AuthForm({ mode }) {
 			switch (mode) {
 				case "login":
 					await login(payload);
-					navigate("/", { replace: true });
+					navigate(returnPath, {
+						replace: true,
+					});
 					break;
 
 				case "register": {
@@ -419,10 +430,12 @@ function AuthForm({ mode }) {
 				</Button>
 
 				<Button component={Link} to="/register">
+					state={location.state}
 					Create account
 				</Button>
 
 				<Button component={Link} to="/login">
+					state={location.state}
 					Sign in
 				</Button>
 			</Stack>
@@ -692,20 +705,21 @@ function App() {
 											{user.Name} · {user.Role}
 										</Typography>
 
-										{user.Role !== "Customer" && (
+										{[ROLES.ADMIN, ROLES.SELLER].includes(user.Role) && (
 											<Button component={Link} to="/manage">
 												Manage
 											</Button>
 										)}
-										{user?.Role === "Administrator" && (
-											<Button component={Link} to="/admin/orders">
-												Manage Orders
-											</Button>
-										)}
-										{String(user?.Role).toLowerCase() === "administrator" && (
-											<Button component={Link} to="/admin/inventory">
-												Inventory
-											</Button>
+										{user.Role === ROLES.ADMIN && (
+											<>
+												<Button component={Link} to="/admin/orders">
+													Manage Orders
+												</Button>
+
+												<Button component={Link} to="/admin/inventory">
+													Inventory
+												</Button>
+											</>
 										)}
 										<Button onClick={logout} disabled={loading}>
 											{loading ? "Please wait..." : "Logout"}
@@ -725,64 +739,17 @@ function App() {
 						</Container>
 					</Box>
 					<Container sx={{ py: 4 }}>
-						{notice && <Alert onClose={() => setNotice("")}>{notice}</Alert>}
-						<Routes>
-							<Route path="/" element={<Catalog />} />
-							<Route path="/products/:id" element={<Detail />} />
-							{["login", "register", "forgot", "reset"].map((mode) => (
-								<Route
-									key={mode}
-									path={"/" + mode}
-									element={<AuthForm key={mode} mode={mode} />}
-								/>
-							))}
-							<Route path="/cart" element={<CartPage />} />
-							<Route path="/wishlist" element={<WishlistPage />} />
-							<Route path="/manage" element={<Manage user={user} />} />
-							<Route path="*" element={<Alert>Page not found</Alert>} />
-							<Route
-								path="/checkout"
-								element={
-									<CheckoutPage
-										key={user?.Id ?? "guest"}
-										api={api}
-										user={user}
-									/>
-								}
-							/>
-							<Route
-								path="/orders"
-								element={
-									<OrdersPage key={user?.Id ?? "guest"} api={api} user={user} />
-								}
-							/>
-
-							<Route
-								path="/orders/:id"
-								element={
-									<OrderDetailPage
-										key={user?.Id ?? "guest"}
-										api={api}
-										user={user}
-									/>
-								}
-							/>
-
-							<Route
-								path="/admin/orders"
-								element={
-									<AdminOrdersPage
-										key={user?.Id ?? "guest"}
-										api={api}
-										user={user}
-									/>
-								}
-							/>
-							<Route
-								path="/admin/inventory"
-								element={<InventoryPage api={api} user={user} />}
-							/>
-						</Routes>
+						{notice && (
+							<Alert severity="warning" onClose={clearNotice} sx={{ mb: 2 }}>
+								{notice}
+							</Alert>
+						)}
+						<AppRoutes
+							storefrontElement={<Catalog />}
+							productDetailElement={<Detail />}
+							AuthForm={AuthForm}
+							Manage={Manage}
+						/>
 					</Container>
 				</WishlistProvider>
 			</CartProvider>
