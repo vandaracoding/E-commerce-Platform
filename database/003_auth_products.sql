@@ -1,0 +1,5 @@
+IF OBJECT_ID('dbo.Users','U') IS NULL CREATE TABLE dbo.Users(Id INT IDENTITY PRIMARY KEY, Name NVARCHAR(150) NOT NULL, Email NVARCHAR(254) NOT NULL UNIQUE, PasswordHash NVARCHAR(255) NOT NULL, Role NVARCHAR(20) NOT NULL DEFAULT 'Customer' CHECK(Role IN ('Customer','Seller','Administrator')), Active BIT NOT NULL DEFAULT 1, CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+IF OBJECT_ID('dbo.RefreshTokens','U') IS NULL CREATE TABLE dbo.RefreshTokens(TokenHash CHAR(64) PRIMARY KEY, UserId INT NOT NULL REFERENCES dbo.Users(Id), ExpiresAt DATETIME2 NOT NULL);
+IF OBJECT_ID('dbo.PasswordResetTokens','U') IS NULL CREATE TABLE dbo.PasswordResetTokens(TokenHash CHAR(64) PRIMARY KEY, UserId INT NOT NULL REFERENCES dbo.Users(Id), ExpiresAt DATETIME2 NOT NULL);
+IF COL_LENGTH('dbo.Products','SellerId') IS NULL ALTER TABLE dbo.Products ADD SellerId INT NULL REFERENCES dbo.Users(Id);
+IF COL_LENGTH('dbo.Products','Description') IS NULL ALTER TABLE dbo.Products ADD Description NVARCHAR(MAX) NULL;

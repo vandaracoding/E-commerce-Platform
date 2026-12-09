@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {productInput} from '../validation.js';
+const valid={Name:'Laptop',SKU:'ABC',CategoryId:1,Price:20,Stock:3};test('valid product',()=>assert.equal(productInput(valid).price,20));test('negative price',()=>assert.throws(()=>productInput({...valid,Price:-1})));test('fractional stock',()=>assert.throws(()=>productInput({...valid,Stock:1.5})));test('invalid image URL',()=>assert.throws(()=>productInput({...valid,ImageUrl:'javascript:alert(1)'})));

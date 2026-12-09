@@ -1,0 +1,1 @@
+INSERT dbo.Brands(Name) SELECT v.Name FROM (VALUES(N'Apple'),(N'Samsung'),(N'ASUS'),(N'Lenovo'),(N'Dell'),(N'Sony'),(N'Logitech'),(N'PrismTech')) v(Name) WHERE NOT EXISTS(SELECT 1 FROM dbo.Brands b WHERE b.Name=v.Name);
