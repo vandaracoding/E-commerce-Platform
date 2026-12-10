@@ -10,12 +10,7 @@ import {
 	useNavigate,
 	useLocation,
 } from "react-router-dom";
-import {
-	CartProvider,
-	CartButton,
-	CartPage,
-	AddToCartButton,
-} from "./components/Cart.jsx";
+import { CartProvider, AddToCartButton } from "./components/Cart.jsx";
 import {
 	ThemeProvider,
 	CssBaseline,
@@ -29,7 +24,6 @@ import {
 	Button,
 	Stack,
 	MenuItem,
-	Pagination,
 } from "@mui/material";
 import { api, getApiError } from "./services/api.js";
 import authService from "./services/authService.js";
@@ -38,8 +32,6 @@ import useAuth from "./hooks/useAuth.js";
 import theme from "./theme/theme.js";
 import {
 	WishlistProvider,
-	WishlistButton,
-	WishlistPage,
 	WishlistToggleButton,
 } from "./components/Wishlist.jsx";
 const err = getApiError;
@@ -53,188 +45,6 @@ const field = (label, value, change, props = {}) => (
 		{...props}
 	/>
 );
-function Catalog() {
-	const [filters, setFilters] = useState({
-		search: "",
-		category: "",
-		brand: "",
-		min: "",
-		max: "",
-		sort: "",
-		page: 1,
-	});
-	const [data, setData] = useState({ rows: [], total: 0 });
-	const [cats, setCats] = useState([]);
-	const [brands, setBrands] = useState([]);
-	const [error, setError] = useState("");
-	const [loading, setLoading] = useState(true);
-	useEffect(() => {
-		api
-			.get("/categories")
-			.then((r) => setCats(r.data))
-			.catch(() => {});
-		api
-			.get("/brands")
-			.then((r) => setBrands(r.data))
-			.catch(() => {});
-	}, []);
-	useEffect(() => {
-		const controller = new AbortController();
-		setLoading(true);
-		setError("");
-		const timer = setTimeout(
-			() =>
-				api
-					.get("/products", { params: filters, signal: controller.signal })
-					.then((r) => setData(r.data))
-					.catch((e) => {
-						if (!controller.signal.aborted) setError(err(e));
-					})
-					.finally(() => {
-						if (!controller.signal.aborted) setLoading(false);
-					}),
-			250,
-		);
-		return () => {
-			clearTimeout(timer);
-			controller.abort();
-		};
-	}, [filters]);
-	const set = (k, v) =>
-		setFilters((f) => ({ ...f, [k]: v, page: k === "page" ? v : 1 }));
-	return (
-		<>
-			<Box
-				sx={{
-					bgcolor: "#17152e",
-					color: "white",
-					p: { xs: 4, md: 8 },
-					borderRadius: 4,
-					mb: 4,
-				}}
-			>
-				<Typography color="#b9afff" fontWeight={700}>
-					THE NEXT GENERATION OF TECH
-				</Typography>
-				<Typography variant="h2" fontWeight={800}>
-					Upgrade your everyday.
-				</Typography>
-				<Typography>
-					Discover technology built for the way you live and work.
-				</Typography>
-			</Box>
-			<Typography variant="h4" mb={2}>
-				Explore products
-			</Typography>
-			<Stack direction="row" flexWrap="wrap" gap={2} mb={3}>
-				{field("Search", filters.search, (v) => set("search", v))}
-				{[
-					["category", cats],
-					["brand", brands],
-				].map(([k, items]) => (
-					<TextField
-						key={k}
-						select
-						size="small"
-						label={k}
-						value={filters[k]}
-						onChange={(e) => set(k, e.target.value)}
-						sx={{ minWidth: 140 }}
-					>
-						<MenuItem value="">All</MenuItem>
-						{items.map((i) => (
-							<MenuItem key={i.Id} value={i.Id}>
-								{i.Name}
-							</MenuItem>
-						))}
-					</TextField>
-				))}
-				{field("Min price", filters.min, (v) => set("min", v), {
-					type: "number",
-				})}
-				{field("Max price", filters.max, (v) => set("max", v), {
-					type: "number",
-				})}
-				<TextField
-					select
-					size="small"
-					label="Sort"
-					value={filters.sort}
-					onChange={(e) => set("sort", e.target.value)}
-					sx={{ minWidth: 150 }}
-				>
-					{[
-						["", "Newest"],
-						["priceAsc", "Lowest price"],
-						["priceDesc", "Highest price"],
-						["name", "Name"],
-					].map(([v, l]) => (
-						<MenuItem key={v} value={v}>
-							{l}
-						</MenuItem>
-					))}
-				</TextField>
-			</Stack>
-			{error && <Alert severity="error">{error}</Alert>}
-			{loading ? (
-				<Typography>Loading…</Typography>
-			) : (
-				!error && (
-					<>
-						<Box
-							sx={{
-								display: "grid",
-								gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))",
-								gap: 2,
-							}}
-						>
-							{data.rows.map((p) => (
-								<Card key={p.Id} sx={{ position: "relative" }}>
-									<Box
-										sx={{
-											position: "absolute",
-											top: 8,
-											right: 8,
-											zIndex: 1,
-											bgcolor: "white",
-											borderRadius: "50%",
-										}}
-									>
-										<WishlistToggleButton product={p} />
-									</Box>
-
-									<ProductImage p={p} />
-									<CardContent>
-										<Typography color="text.secondary">
-											{p.Category} · {p.Brand}
-										</Typography>
-										<Typography variant="h6">{p.Name}</Typography>
-										<Typography fontWeight={800}>{money(p.Price)}</Typography>
-										<Typography>{p.Stock} in stock</Typography>
-										<Button component={Link} to={"/products/" + p.Id}>
-											View details
-										</Button>
-
-										<AddToCartButton product={p} />
-									</CardContent>
-								</Card>
-							))}
-						</Box>
-						{!data.rows.length && (
-							<Alert severity="info">No matching products</Alert>
-						)}
-						<Pagination
-							sx={{ mt: 3 }}
-							count={Math.max(1, Math.ceil(data.total / 12))}
-							page={filters.page}
-							onChange={(_, v) => set("page", v)}
-						/>
-					</>
-				)
-			)}
-		</>
-	);
-}
 function ProductImage({ p }) {
 	return (
 		<Box
@@ -876,7 +686,6 @@ function App() {
 						)}
 
 						<AppRoutes
-							storefrontElement={<Catalog />}
 							productDetailElement={<Detail />}
 							AuthForm={AuthForm}
 							Manage={Manage}

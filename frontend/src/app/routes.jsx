@@ -1,3 +1,7 @@
+import StorefrontLayout from "../layouts/StorefrontLayout.jsx";
+
+import StorefrontHome from "../pages/storefront/StorefrontHome.jsx";
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import useAuth from "../hooks/useAuth.js";
@@ -35,64 +39,71 @@ import SellerLayout from "../layouts/SellerLayout.jsx";
 
 import SellerDashboard from "../pages/seller/SellerDashboard.jsx";
 
-export default function AppRoutes({
-	storefrontElement,
-	productDetailElement,
-	AuthForm,
-	Manage,
-}) {
+export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
 	const { user } = useAuth();
 
 	const userKey = user?.Id ?? "guest";
 
 	return (
 		<Routes>
-			{/* PUBLIC ROUTES */}
+			<Route element={<StorefrontLayout />}>
+				{/* Public storefront */}
 
-			<Route path="/" element={storefrontElement} />
+				<Route index element={<StorefrontHome />} />
 
-			<Route path="/products/:id" element={productDetailElement} />
+				<Route path="/products/:id" element={productDetailElement} />
 
-			<Route path="/unauthorized" element={<UnauthorizedPage />} />
+				{/* Guest-only pages */}
 
-			{/* GUEST ROUTES */}
+				<Route element={<GuestRoute />}>
+					<Route
+						path="/login"
+						element={<AuthForm key="login" mode="login" />}
+					/>
 
-			<Route element={<GuestRoute />}>
-				<Route path="/login" element={<AuthForm key="login" mode="login" />} />
+					<Route
+						path="/register"
+						element={<AuthForm key="register" mode="register" />}
+					/>
+				</Route>
 
-				<Route
-					path="/register"
-					element={<AuthForm key="register" mode="register" />}
-				/>
-			</Route>
-
-			<Route path="/forgot" element={<AuthForm key="forgot" mode="forgot" />} />
-
-			<Route path="/reset" element={<AuthForm key="reset" mode="reset" />} />
-
-			{/* AUTHENTICATED COMMERCE ROUTES */}
-
-			<Route
-				element={<ProtectedRoute allowedRoles={ROLE_GROUPS.AUTHENTICATED} />}
-			>
-				<Route path="/cart" element={<CartPage />} />
-
-				<Route path="/wishlist" element={<WishlistPage />} />
+				{/* Password recovery */}
 
 				<Route
-					path="/checkout"
-					element={<CheckoutPage key={userKey} api={api} user={user} />}
+					path="/forgot"
+					element={<AuthForm key="forgot" mode="forgot" />}
 				/>
 
-				<Route
-					path="/orders"
-					element={<OrdersPage key={userKey} api={api} user={user} />}
-				/>
+				<Route path="/reset" element={<AuthForm key="reset" mode="reset" />} />
+
+				{/* Authenticated shopping pages */}
 
 				<Route
-					path="/orders/:id"
-					element={<OrderDetailPage key={userKey} api={api} user={user} />}
-				/>
+					element={<ProtectedRoute allowedRoles={ROLE_GROUPS.AUTHENTICATED} />}
+				>
+					<Route path="/cart" element={<CartPage />} />
+
+					<Route path="/wishlist" element={<WishlistPage />} />
+
+					<Route
+						path="/checkout"
+						element={<CheckoutPage key={userKey} api={api} user={user} />}
+					/>
+
+					<Route
+						path="/orders"
+						element={<OrdersPage key={userKey} api={api} user={user} />}
+					/>
+
+					<Route
+						path="/orders/:id"
+						element={<OrderDetailPage key={userKey} api={api} user={user} />}
+					/>
+				</Route>
+
+				<Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+				<Route path="*" element={<NotFoundPage />} />
 			</Route>
 
 			{/* LEGACY MANAGEMENT ROUTE */}
