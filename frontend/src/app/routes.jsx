@@ -1,10 +1,10 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import useAuth from "../hooks/useAuth.js";
 
 import { api } from "../services/api.js";
 
-import { ROLE_GROUPS } from "../constants/roles.js";
+import { ROLES, ROLE_GROUPS } from "../constants/roles.js";
 
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
 import GuestRoute from "../components/GuestRoute.jsx";
@@ -25,6 +25,9 @@ import { InventoryPage } from "../components/Inventory.jsx";
 
 import UnauthorizedPage from "../pages/UnauthorizedPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
+
+import AdminLayout from "../layouts/AdminLayout.jsx";
+import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 
 export default function AppRoutes({
 	storefrontElement,
@@ -61,7 +64,7 @@ export default function AppRoutes({
 				/>
 			</Route>
 
-			{/* Password recovery routes */}
+			{/* Password recovery */}
 
 			<Route path="/forgot" element={<AuthForm key="forgot" mode="forgot" />} />
 
@@ -95,7 +98,7 @@ export default function AppRoutes({
 			</Route>
 
 			{/* =========================
-                SELLER AND ADMIN ROUTES
+                LEGACY MANAGEMENT ROUTE
             ========================= */}
 
 			<Route
@@ -103,27 +106,52 @@ export default function AppRoutes({
 					<ProtectedRoute allowedRoles={ROLE_GROUPS.PRODUCT_MANAGEMENT} />
 				}
 			>
-				<Route path="/manage" element={<Manage key={userKey} user={user} />} />
+				<Route
+					path="/manage"
+					element={
+						user?.Role === ROLES.ADMIN ? (
+							<Navigate to="/admin/products" replace />
+						) : (
+							<Manage key={userKey} user={user} />
+						)
+					}
+				/>
 			</Route>
 
 			{/* =========================
-                ADMINISTRATOR ROUTES
+                ADMINISTRATOR PORTAL
             ========================= */}
 
-			<Route element={<ProtectedRoute allowedRoles={ROLE_GROUPS.ADMIN_ONLY} />}>
-				<Route
-					path="/admin/orders"
-					element={<AdminOrdersPage key={userKey} api={api} user={user} />}
-				/>
+			<Route
+				path="/admin"
+				element={<ProtectedRoute allowedRoles={ROLE_GROUPS.ADMIN_ONLY} />}
+			>
+				<Route element={<AdminLayout />}>
+					<Route index element={<Navigate to="dashboard" replace />} />
 
-				<Route
-					path="/admin/inventory"
-					element={<InventoryPage key={userKey} api={api} user={user} />}
-				/>
+					<Route path="dashboard" element={<AdminDashboard />} />
+
+					<Route
+						path="products"
+						element={<Manage key={userKey} user={user} />}
+					/>
+
+					<Route
+						path="orders"
+						element={<AdminOrdersPage key={userKey} api={api} user={user} />}
+					/>
+
+					<Route
+						path="inventory"
+						element={<InventoryPage key={userKey} api={api} user={user} />}
+					/>
+
+					<Route path="*" element={<NotFoundPage />} />
+				</Route>
 			</Route>
 
 			{/* =========================
-                NOT FOUND ROUTE
+                GLOBAL NOT FOUND
             ========================= */}
 
 			<Route path="*" element={<NotFoundPage />} />

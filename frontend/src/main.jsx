@@ -347,12 +347,21 @@ function AuthForm({ mode }) {
 			};
 
 			switch (mode) {
-				case "login":
-					await login(payload);
-					navigate(returnPath, {
+				case "login": {
+					const authenticatedUser = await login(payload);
+
+					const destination = isSafePath
+						? returnPath
+						: authenticatedUser?.Role === ROLES.ADMIN
+							? "/admin/dashboard"
+							: "/";
+
+					navigate(destination, {
 						replace: true,
 					});
+
 					break;
+				}
 
 				case "register": {
 					const data = await authService.register(payload);
@@ -458,18 +467,45 @@ function Manage({ user }) {
 	const [p, setP] = useState(blank);
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
-	const load = () =>
-		Promise.all([
-			api.get("/products/mine"),
-			api.get("/categories"),
-			api.get("/brands"),
-		])
-			.then(([r, c, b]) => {
-				setRows(r.data);
-				setCats(c.data);
-				setBrands(b.data);
-			})
-			.catch((e) => setError(err(e)));
+
+	const load = async () => {
+		setError("");
+
+		try {
+			const [r, c, b] = await Promise.all([
+				api.get("/products/mine"),
+				api.get("/categories"),
+				api.get("/brands"),
+			]);
+
+			setRows(r.data);
+			setCats(c.data);
+			setBrands(b.data);
+		} catch (e) {
+			const status = e.response?.status;
+			const endpoint = e.config?.url;
+
+			const message =
+				e.response?.data?.error ||
+				e.response?.data?.message ||
+				e.message ||
+				"Unknown error";
+
+			console.error("Product management request failed", {
+				endpoint,
+				status,
+				message,
+				code: e.code,
+			});
+
+			setError(
+				`${endpoint || "API"} - ${
+					status || "Network/Client Error"
+				}: ${message}`,
+			);
+		}
+	};
+
 	useEffect(() => {
 		if (user && user.Role !== "Customer") void load();
 	}, [user]);
@@ -669,81 +705,143 @@ function Taxonomy({ path, items, action }) {
 		</Card>
 	);
 }
+
 function App() {
 	const { user, logout, loading, notice, clearNotice } = useAuth();
+	const location = useLocation();
+	const isAdminPath =
+		location.pathname === "/admin" || location.pathname.startsWith("/admin/");
 	return (
 		<ThemeProvider theme={theme}>
 			<CartProvider api={api} user={user}>
 				<WishlistProvider api={api} user={user}>
 					<CssBaseline />
-					<Box sx={{ bgcolor: "white", py: 2, borderBottom: "1px solid #ddd" }}>
-						<Container>
-							<Stack
-								direction="row"
-								flexWrap="wrap"
-								alignItems="center"
-								gap={1}
-							>
-								<Typography
-									component={Link}
-									to="/"
-									sx={{ textDecoration: "none", color: "inherit", flex: 1 }}
-									variant="h5"
-									fontWeight={900}
+
+					{/*
+                        Storefront navigation.
+
+                        Hide this header when visiting
+                        administrator routes.
+                    */}
+
+					{!isAdminPath && (
+						<Box
+							sx={{
+								bgcolor: "white",
+								py: 2,
+								borderBottom: "1px solid #ddd",
+							}}
+						>
+							<Container>
+								<Stack
+									direction="row"
+									flexWrap="wrap"
+									alignItems="center"
+									gap={1}
 								>
-									◈ PrismTech
-								</Typography>
-								{user ? (
-									<>
-										<WishlistButton />
-										<CartButton />
-										<Button component={Link} to="/orders">
-											My Orders
-										</Button>
+									{/* Brand */}
 
-										<Typography>
-											{user.Name} · {user.Role}
-										</Typography>
+									<Typography
+										component={Link}
+										to="/"
+										sx={{
+											textDecoration: "none",
+											color: "inherit",
+											flex: 1,
+										}}
+										variant="h5"
+										fontWeight={900}
+									>
+										◈ PrismTech
+									</Typography>
 
-										{[ROLES.ADMIN, ROLES.SELLER].includes(user.Role) && (
-											<Button component={Link} to="/manage">
-												Manage
+									{/* Authenticated user */}
+
+									{user ? (
+										<>
+											<WishlistButton />
+
+											<CartButton />
+
+											<Button component={Link} to="/orders">
+												My Orders
 											</Button>
-										)}
-										{user.Role === ROLES.ADMIN && (
-											<>
-												<Button component={Link} to="/admin/orders">
-													Manage Orders
-												</Button>
 
-												<Button component={Link} to="/admin/inventory">
-													Inventory
+											<Typography>
+												{user.Name}
+												{" · "}
+												{user.Role}
+											</Typography>
+
+											{/* Seller */}
+
+											{user.Role === ROLES.SELLER && (
+												<Button component={Link} to="/manage">
+													Manage
 												</Button>
-											</>
-										)}
-										<Button onClick={logout} disabled={loading}>
-											{loading ? "Please wait..." : "Logout"}
-										</Button>
-									</>
-								) : (
-									<>
-										<Button component={Link} to="/login">
-											Sign in
-										</Button>
-										<Button component={Link} to="/register" variant="contained">
-											Register
-										</Button>
-									</>
-								)}
-							</Stack>
-						</Container>
-					</Box>
-					<Container sx={{ py: 4 }}>
-						{notice && (
+											)}
+
+											{/* Administrator */}
+
+											{user.Role === ROLES.ADMIN && (
+												<Button
+													component={Link}
+													to="/admin/dashboard"
+													variant="contained"
+												>
+													Admin Portal
+												</Button>
+											)}
+
+											{/* Logout */}
+
+											<Button onClick={logout} disabled={loading}>
+												{loading ? "Please wait..." : "Logout"}
+											</Button>
+										</>
+									) : (
+										<>
+											{/* Guest */}
+
+											<Button component={Link} to="/login">
+												Sign in
+											</Button>
+
+											<Button
+												component={Link}
+												to="/register"
+												variant="contained"
+											>
+												Register
+											</Button>
+										</>
+									)}
+								</Stack>
+							</Container>
+						</Box>
+					)}
+
+					{/*
+                        Main application routes.
+
+                        Admin routes use full width.
+                        Other routes use the existing
+                        storefront Container.
+                    */}
+
+					<Container
+						maxWidth={isAdminPath ? false : "lg"}
+						disableGutters={isAdminPath}
+						sx={{
+							py: isAdminPath ? 0 : 4,
+						}}
+					>
+						{!isAdminPath && notice && (
 							<Alert severity="warning" onClose={clearNotice} sx={{ mb: 2 }}>
 								{notice}
 							</Alert>
 						)}
+
 						<AppRoutes
 							storefrontElement={<Catalog />}
 							productDetailElement={<Detail />}
