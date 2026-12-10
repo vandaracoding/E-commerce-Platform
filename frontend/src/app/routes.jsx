@@ -24,10 +24,16 @@ import {
 import { InventoryPage } from "../components/Inventory.jsx";
 
 import UnauthorizedPage from "../pages/UnauthorizedPage.jsx";
+
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 
 import AdminLayout from "../layouts/AdminLayout.jsx";
+
 import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
+
+import SellerLayout from "../layouts/SellerLayout.jsx";
+
+import SellerDashboard from "../pages/seller/SellerDashboard.jsx";
 
 export default function AppRoutes({
 	storefrontElement,
@@ -41,9 +47,7 @@ export default function AppRoutes({
 
 	return (
 		<Routes>
-			{/* =========================
-                PUBLIC ROUTES
-            ========================= */}
+			{/* PUBLIC ROUTES */}
 
 			<Route path="/" element={storefrontElement} />
 
@@ -51,9 +55,7 @@ export default function AppRoutes({
 
 			<Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-			{/* =========================
-                GUEST ROUTES
-            ========================= */}
+			{/* GUEST ROUTES */}
 
 			<Route element={<GuestRoute />}>
 				<Route path="/login" element={<AuthForm key="login" mode="login" />} />
@@ -64,15 +66,11 @@ export default function AppRoutes({
 				/>
 			</Route>
 
-			{/* Password recovery */}
-
 			<Route path="/forgot" element={<AuthForm key="forgot" mode="forgot" />} />
 
 			<Route path="/reset" element={<AuthForm key="reset" mode="reset" />} />
 
-			{/* =========================
-                AUTHENTICATED ROUTES
-            ========================= */}
+			{/* AUTHENTICATED COMMERCE ROUTES */}
 
 			<Route
 				element={<ProtectedRoute allowedRoles={ROLE_GROUPS.AUTHENTICATED} />}
@@ -97,9 +95,7 @@ export default function AppRoutes({
 				/>
 			</Route>
 
-			{/* =========================
-                LEGACY MANAGEMENT ROUTE
-            ========================= */}
+			{/* LEGACY MANAGEMENT ROUTE */}
 
 			<Route
 				element={
@@ -109,24 +105,25 @@ export default function AppRoutes({
 				<Route
 					path="/manage"
 					element={
-						user?.Role === ROLES.ADMIN ? (
-							<Navigate to="/admin/products" replace />
-						) : (
-							<Manage key={userKey} user={user} />
-						)
+						<Navigate
+							to={
+								user?.Role === ROLES.ADMIN
+									? "/admin/products"
+									: "/seller/products"
+							}
+							replace
+						/>
 					}
 				/>
 			</Route>
 
-			{/* =========================
-                ADMINISTRATOR PORTAL
-            ========================= */}
+			{/* ADMINISTRATOR PORTAL */}
 
 			<Route
 				path="/admin"
 				element={<ProtectedRoute allowedRoles={ROLE_GROUPS.ADMIN_ONLY} />}
 			>
-				<Route element={<AdminLayout />}>
+				<Route element={<AdminLayout key={userKey} />}>
 					<Route index element={<Navigate to="dashboard" replace />} />
 
 					<Route path="dashboard" element={<AdminDashboard />} />
@@ -150,9 +147,27 @@ export default function AppRoutes({
 				</Route>
 			</Route>
 
-			{/* =========================
-                GLOBAL NOT FOUND
-            ========================= */}
+			{/* SELLER PORTAL */}
+
+			<Route
+				path="/seller"
+				element={<ProtectedRoute allowedRoles={ROLE_GROUPS.SELLER_ONLY} />}
+			>
+				<Route element={<SellerLayout key={userKey} />}>
+					<Route index element={<Navigate to="dashboard" replace />} />
+
+					<Route path="dashboard" element={<SellerDashboard key={userKey} />} />
+
+					<Route
+						path="products"
+						element={<Manage key={userKey} user={user} />}
+					/>
+
+					<Route path="*" element={<NotFoundPage />} />
+				</Route>
+			</Route>
+
+			{/* GLOBAL NOT FOUND */}
 
 			<Route path="*" element={<NotFoundPage />} />
 		</Routes>

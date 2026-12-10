@@ -318,6 +318,7 @@ function AuthForm({ mode }) {
 	const [params] = useSearchParams();
 	const navigate = useNavigate();
 	const location = useLocation();
+
 	const from = location.state?.from;
 
 	const requestedPath = from?.pathname;
@@ -326,11 +327,27 @@ function AuthForm({ mode }) {
 		typeof requestedPath === "string" &&
 		requestedPath.startsWith("/") &&
 		!requestedPath.startsWith("//") &&
-		!requestedPath.includes("\\") &&
-		!["/login", "/register", "/unauthorized"].includes(requestedPath);
+		!/[\\\u0000-\u0020]/.test(requestedPath) &&
+		!["/login", "/register", "/unauthorized"].includes(
+			requestedPath.toLowerCase().replace(/\/+$/, ""),
+		);
+
+	const safeSearch =
+		typeof from?.search === "string" && from.search.startsWith("?")
+			? from.search
+			: "";
+
+	const safeHash =
+		typeof from?.hash === "string" && from.hash.startsWith("#")
+			? from.hash
+			: "";
 
 	const returnPath = isSafePath
-		? requestedPath + (from.search || "") + (from.hash || "")
+		? {
+				pathname: requestedPath,
+				search: safeSearch,
+				hash: safeHash,
+			}
 		: "/";
 
 	const submit = async (e) => {
@@ -350,11 +367,15 @@ function AuthForm({ mode }) {
 				case "login": {
 					const authenticatedUser = await login(payload);
 
-					const destination = isSafePath
-						? returnPath
-						: authenticatedUser?.Role === ROLES.ADMIN
-							? "/admin/dashboard"
-							: "/";
+					let defaultDestination = "/";
+
+					if (authenticatedUser?.Role === ROLES.ADMIN) {
+						defaultDestination = "/admin/dashboard";
+					} else if (authenticatedUser?.Role === ROLES.SELLER) {
+						defaultDestination = "/seller/dashboard";
+					}
+
+					const destination = isSafePath ? returnPath : defaultDestination;
 
 					navigate(destination, {
 						replace: true,
@@ -526,7 +547,15 @@ function Manage({ user }) {
 	};
 	return (
 		<>
-			<Typography variant="h4">Product management</Typography>
+			<Typography variant="h4" fontWeight={800} gutterBottom>
+				{user.Role === ROLES.SELLER ? "My Products" : "Product Management"}
+			</Typography>
+
+			<Typography color="text.secondary" sx={{ mb: 2 }}>
+				{user.Role === ROLES.SELLER
+					? "Create and manage your own product catalog."
+					: "Manage all active products and catalog information."}
+			</Typography>
 			{error && <Alert severity="error">{error}</Alert>}
 			{notice && (
 				<Alert severity="warning" onClose={clearNotice} sx={{ mb: 2 }}>
@@ -608,7 +637,7 @@ function Manage({ user }) {
 						</Alert>
 					)}
 
-					{user.Role === "Administrator" && (
+					{user.Role === ROLES.ADMIN && (
 						<Button component={Link} to="/admin/inventory" variant="outlined">
 							Go to Inventory Management
 						</Button>
@@ -621,7 +650,17 @@ function Manage({ user }) {
 			</Card>
 			{rows.map((r) => (
 				<Card key={r.Id} sx={{ p: 2, mb: 1 }}>
-					<Stack direction="row" alignItems="center" gap={2}>
+					<Stack
+						direction={{
+							xs: "column",
+							sm: "row",
+						}}
+						alignItems={{
+							xs: "stretch",
+							sm: "center",
+						}}
+						gap={2}
+					>
 						<Box flex={1}>
 							{r.Name} · {money(r.Price)} · {r.Stock} units
 						</Box>
@@ -638,7 +677,7 @@ function Manage({ user }) {
 					</Stack>
 				</Card>
 			))}
-			{user.Role === "Administrator" &&
+			{user.Role === ROLES.ADMIN &&
 				[
 					["categories", cats],
 					["brands", brands],
@@ -708,23 +747,27 @@ function Taxonomy({ path, items, action }) {
 
 function App() {
 	const { user, logout, loading, notice, clearNotice } = useAuth();
+
 	const location = useLocation();
-	const isAdminPath =
-		location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+
+	const pathname = location.pathname.toLowerCase();
+
+	const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+
+	const isSellerPath =
+		pathname === "/seller" || pathname.startsWith("/seller/");
+
+	const isPortalPath = isAdminPath || isSellerPath;
+
 	return (
 		<ThemeProvider theme={theme}>
 			<CartProvider api={api} user={user}>
 				<WishlistProvider api={api} user={user}>
 					<CssBaseline />
 
-					{/*
-                        Storefront navigation.
+					{/* Storefront header */}
 
-                        Hide this header when visiting
-                        administrator routes.
-                    */}
-
-					{!isAdminPath && (
+					{!isPortalPath && (
 						<Box
 							sx={{
 								bgcolor: "white",
@@ -739,8 +782,6 @@ function App() {
 									alignItems="center"
 									gap={1}
 								>
-									{/* Brand */}
-
 									<Typography
 										component={Link}
 										to="/"
@@ -754,8 +795,6 @@ function App() {
 									>
 										◈ PrismTech
 									</Typography>
-
-									{/* Authenticated user */}
 
 									{user ? (
 										<>
@@ -773,15 +812,19 @@ function App() {
 												{user.Role}
 											</Typography>
 
-											{/* Seller */}
+											{/* Seller portal */}
 
 											{user.Role === ROLES.SELLER && (
-												<Button component={Link} to="/manage">
-													Manage
+												<Button
+													component={Link}
+													to="/seller/dashboard"
+													variant="contained"
+												>
+													Seller Center
 												</Button>
 											)}
 
-											{/* Administrator */}
+											{/* Administrator portal */}
 
 											{user.Role === ROLES.ADMIN && (
 												<Button
@@ -793,16 +836,12 @@ function App() {
 												</Button>
 											)}
 
-											{/* Logout */}
-
 											<Button onClick={logout} disabled={loading}>
 												{loading ? "Please wait..." : "Logout"}
 											</Button>
 										</>
 									) : (
 										<>
-											{/* Guest */}
-
 											<Button component={Link} to="/login">
 												Sign in
 											</Button>
@@ -821,22 +860,16 @@ function App() {
 						</Box>
 					)}
 
-					{/*
-                        Main application routes.
-
-                        Admin routes use full width.
-                        Other routes use the existing
-                        storefront Container.
-                    */}
+					{/* Main routes */}
 
 					<Container
-						maxWidth={isAdminPath ? false : "lg"}
-						disableGutters={isAdminPath}
+						maxWidth={isPortalPath ? false : "lg"}
+						disableGutters={isPortalPath}
 						sx={{
-							py: isAdminPath ? 0 : 4,
+							py: isPortalPath ? 0 : 4,
 						}}
 					>
-						{!isAdminPath && notice && (
+						{!isPortalPath && notice && (
 							<Alert severity="warning" onClose={clearNotice} sx={{ mb: 2 }}>
 								{notice}
 							</Alert>
