@@ -23,6 +23,18 @@ export const ADMIN_NAVIGATION = [
 		icon: "inventory",
 		description: "Manage stock and inventory movements",
 	},
+	{
+		label: "Categories",
+		path: "/admin/categories",
+		icon: "products",
+		description: "Manage product categories",
+	},
+	{
+		label: "Brands",
+		path: "/admin/brands",
+		icon: "products",
+		description: "Manage product brands",
+	},
 ];
 
 export const ADMIN_LAYOUT = Object.freeze({

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 
 import {
 	Box,
@@ -13,19 +13,15 @@ import {
 import { Link } from "react-router-dom";
 
 import { AddToCartButton } from "../Cart.jsx";
+
 import { WishlistToggleButton } from "../Wishlist.jsx";
 
-const formatMoney = new Intl.NumberFormat("en-US", {
-	style: "currency",
-	currency: "USD",
-});
+import ProductImage from "../common/ProductImage.jsx";
+
+import { formatCurrency } from "../../utils/formatters.js";
 
 export default function ProductCard({ product }) {
-	const [failedImage, setFailedImage] = useState(null);
-
 	const inStock = Number(product.Stock) > 0;
-
-	const showImage = product.ImageUrl && failedImage !== product.ImageUrl;
 
 	return (
 		<Card
@@ -72,37 +68,9 @@ export default function ProductCard({ product }) {
 				component={Link}
 				to={`/products/${product.Id}`}
 				aria-label={`View ${product.Name}`}
-				sx={{
-					height: { xs: 180, md: 220 },
-					bgcolor: "#f5f4fa",
-					display: "grid",
-					placeItems: "center",
-					p: 3,
-					textDecoration: "none",
-				}}
+				sx={{ textDecoration: "none" }}
 			>
-				{showImage ? (
-					<Box
-						component="img"
-						src={product.ImageUrl}
-						alt={product.Name}
-						loading="lazy"
-						onError={() => setFailedImage(product.ImageUrl)}
-						sx={{
-							width: "100%",
-							height: "100%",
-							maxHeight: {
-								xs: 130,
-								md: 170,
-							},
-							objectFit: "contain",
-						}}
-					/>
-				) : (
-					<Typography variant="h2" color="text.secondary">
-						◈
-					</Typography>
-				)}
+				<ProductImage product={product} height={{ xs: 180, md: 220 }} />
 			</Box>
 
 			<CardContent
@@ -138,8 +106,8 @@ export default function ProductCard({ product }) {
 					{product.Name}
 				</Typography>
 
-				<Typography variant="h6" fontWeight={900} color="primary.main">
-					{formatMoney.format(Number(product.Price))}
+				<Typography variant="h6" color="primary.main" fontWeight={900}>
+					{formatCurrency(product.Price)}
 				</Typography>
 
 				<Typography
@@ -155,8 +123,8 @@ export default function ProductCard({ product }) {
 					<Button
 						component={Link}
 						to={`/products/${product.Id}`}
-						fullWidth
 						size="small"
+						fullWidth
 					>
 						View details
 					</Button>

@@ -1,6 +1,4 @@
-import StorefrontLayout from "../layouts/StorefrontLayout.jsx";
-
-import StorefrontHome from "../pages/storefront/StorefrontHome.jsx";
+import React from "react";
 
 import { Routes, Route, Navigate } from "react-router-dom";
 
@@ -10,8 +8,53 @@ import { api } from "../services/api.js";
 
 import { ROLES, ROLE_GROUPS } from "../constants/roles.js";
 
+// Route protection
+
 import ProtectedRoute from "../components/ProtectedRoute.jsx";
+
 import GuestRoute from "../components/GuestRoute.jsx";
+
+// Layouts
+
+import StorefrontLayout from "../layouts/StorefrontLayout.jsx";
+
+import AdminLayout from "../layouts/AdminLayout.jsx";
+
+import SellerLayout from "../layouts/SellerLayout.jsx";
+
+// Storefront pages
+
+import StorefrontHome from "../pages/storefront/StorefrontHome.jsx";
+
+import ProductDetailPage from "../pages/storefront/ProductDetailPage.jsx";
+
+// Authentication pages
+
+import LoginPage from "../pages/auth/LoginPage.jsx";
+
+import RegisterPage from "../pages/auth/RegisterPage.jsx";
+
+import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage.jsx";
+
+import ResetPasswordPage from "../pages/auth/ResetPasswordPage.jsx";
+
+// Shared management pages
+
+import ProductManagementPage from "../pages/shared/ProductManagementPage.jsx";
+
+// Administrator pages
+
+import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
+
+import CategoryManagementPage from "../pages/admin/CategoryManagementPage.jsx";
+
+import BrandManagementPage from "../pages/admin/BrandManagementPage.jsx";
+
+// Seller pages
+
+import SellerDashboard from "../pages/seller/SellerDashboard.jsx";
+
+// Existing shopping components
 
 import { CartPage } from "../components/Cart.jsx";
 
@@ -27,56 +70,43 @@ import {
 
 import { InventoryPage } from "../components/Inventory.jsx";
 
+// Error pages
+
 import UnauthorizedPage from "../pages/UnauthorizedPage.jsx";
 
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 
-import AdminLayout from "../layouts/AdminLayout.jsx";
-
-import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
-
-import SellerLayout from "../layouts/SellerLayout.jsx";
-
-import SellerDashboard from "../pages/seller/SellerDashboard.jsx";
-
-export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
+export default function AppRoutes() {
 	const { user } = useAuth();
 
 	const userKey = user?.Id ?? "guest";
 
 	return (
 		<Routes>
-			<Route element={<StorefrontLayout />}>
-				{/* Public storefront */}
+			{/* =====================================
+                CUSTOMER STOREFRONT
+            ===================================== */}
 
+			<Route element={<StorefrontLayout />}>
 				<Route index element={<StorefrontHome />} />
 
-				<Route path="/products/:id" element={productDetailElement} />
+				<Route path="/products/:id" element={<ProductDetailPage />} />
 
-				{/* Guest-only pages */}
+				{/* Guest-only routes */}
 
 				<Route element={<GuestRoute />}>
-					<Route
-						path="/login"
-						element={<AuthForm key="login" mode="login" />}
-					/>
+					<Route path="/login" element={<LoginPage />} />
 
-					<Route
-						path="/register"
-						element={<AuthForm key="register" mode="register" />}
-					/>
+					<Route path="/register" element={<RegisterPage />} />
 				</Route>
 
 				{/* Password recovery */}
 
-				<Route
-					path="/forgot"
-					element={<AuthForm key="forgot" mode="forgot" />}
-				/>
+				<Route path="/forgot" element={<ForgotPasswordPage />} />
 
-				<Route path="/reset" element={<AuthForm key="reset" mode="reset" />} />
+				<Route path="/reset" element={<ResetPasswordPage />} />
 
-				{/* Authenticated shopping pages */}
+				{/* Authenticated shopping routes */}
 
 				<Route
 					element={<ProtectedRoute allowedRoles={ROLE_GROUPS.AUTHENTICATED} />}
@@ -106,29 +136,9 @@ export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
 
-			{/* LEGACY MANAGEMENT ROUTE */}
-
-			<Route
-				element={
-					<ProtectedRoute allowedRoles={ROLE_GROUPS.PRODUCT_MANAGEMENT} />
-				}
-			>
-				<Route
-					path="/manage"
-					element={
-						<Navigate
-							to={
-								user?.Role === ROLES.ADMIN
-									? "/admin/products"
-									: "/seller/products"
-							}
-							replace
-						/>
-					}
-				/>
-			</Route>
-
-			{/* ADMINISTRATOR PORTAL */}
+			{/* =====================================
+                ADMINISTRATOR PORTAL
+            ===================================== */}
 
 			<Route
 				path="/admin"
@@ -141,8 +151,12 @@ export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
 
 					<Route
 						path="products"
-						element={<Manage key={userKey} user={user} />}
+						element={<ProductManagementPage key={userKey} />}
 					/>
+
+					<Route path="categories" element={<CategoryManagementPage />} />
+
+					<Route path="brands" element={<BrandManagementPage />} />
 
 					<Route
 						path="orders"
@@ -158,7 +172,9 @@ export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
 				</Route>
 			</Route>
 
-			{/* SELLER PORTAL */}
+			{/* =====================================
+                SELLER CENTER
+            ===================================== */}
 
 			<Route
 				path="/seller"
@@ -171,16 +187,32 @@ export default function AppRoutes({ productDetailElement, AuthForm, Manage }) {
 
 					<Route
 						path="products"
-						element={<Manage key={userKey} user={user} />}
+						element={<ProductManagementPage key={userKey} />}
 					/>
 
 					<Route path="*" element={<NotFoundPage />} />
 				</Route>
 			</Route>
 
-			{/* GLOBAL NOT FOUND */}
+			{/* =====================================
+                LEGACY PRODUCT MANAGEMENT ROUTE
+            ===================================== */}
 
-			<Route path="*" element={<NotFoundPage />} />
+			<Route
+				path="/manage"
+				element={
+					<ProtectedRoute allowedRoles={ROLE_GROUPS.PRODUCT_MANAGEMENT}>
+						<Navigate
+							to={
+								user?.Role === ROLES.ADMIN
+									? "/admin/products"
+									: "/seller/products"
+							}
+							replace
+						/>
+					</ProtectedRoute>
+				}
+			/>
 		</Routes>
 	);
 }
