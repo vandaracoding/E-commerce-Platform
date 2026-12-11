@@ -8,7 +8,8 @@
 		"preview": "vite preview",
 		"dev:test": "vite --mode test",
 		"build:test": "vite build --mode test",
-		"preview:test": "vite preview --mode test"
+		"preview:test": "vite preview --mode test",
+		"test": "node --test src/tests/authNavigation.test.js"
 	},
 	"dependencies": {
 		"@emotion/react": "^11.14.0",
