@@ -35,3 +35,19 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.example.json
+
+# Automated QA reports
+/reports/testing/*.log
+/reports/testing/*.csv
+
+# Temporary regression output
+regression-output.log
+
+# Private test environment
+.env.test
+!.env.test.example
+
+# Temporary files
+*.tmp
+
+

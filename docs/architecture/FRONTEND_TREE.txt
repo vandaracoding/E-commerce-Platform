@@ -1,0 +1,112 @@
+Folder PATH listing for volume DATA
+Volume serial number is 19A3-6AE0
+D:\PROJECTS\PRISMTECH-GITHUB\FRONTEND\SRC
+|   main.jsx
+|   
++---app
+|       App.jsx
+|       routes.jsx
+|       
++---components
+|   |   Cart.jsx
+|   |   Checkout.jsx
+|   |   GuestRoute.jsx
+|   |   Inventory.jsx
+|   |   Orders.jsx
+|   |   ProtectedRoute.jsx
+|   |   Wishlist.jsx
+|   |   
+|   +---admin
+|   |       AdminBreadcrumbs.jsx
+|   |       AdminDashboard.jsx
+|   |       AdminHeader.jsx
+|   |       AdminIcon.jsx
+|   |       AdminSidebar.jsx
+|   |       TaxonomyManager.jsx
+|   |       
+|   +---auth
+|   |       AuthForm.jsx
+|   |       
+|   +---common
+|   |       ErrorState.jsx
+|   |       LoadingState.jsx
+|   |       PageHeader.jsx
+|   |       ProductImage.jsx
+|   |       
+|   +---products
+|   |       ProductForm.jsx
+|   |       ProductList.jsx
+|   |       
+|   +---seller
+|   |       SellerBreadcrumbs.jsx
+|   |       SellerHeader.jsx
+|   |       SellerSidebar.jsx
+|   |       
+|   \---storefront
+|           CategoryBrowser.jsx
+|           HeroSection.jsx
+|           ProductCard.jsx
+|           ProductFilters.jsx
+|           StorefrontFooter.jsx
+|           StorefrontHeader.jsx
+|           StorefrontNavigation.jsx
+|           
++---constants
+|       adminNavigation.js
+|       roles.js
+|       sellerNavigation.js
+|       
++---contexts
+|       AuthContext.jsx
+|       
++---hooks
+|       useAuth.js
+|       
++---layouts
+|       AdminLayout.jsx
+|       SellerLayout.jsx
+|       StorefrontLayout.jsx
+|       
++---pages
+|   |   NotFoundPage.jsx
+|   |   UnauthorizedPage.jsx
+|   |   
+|   +---admin
+|   |       AdminDashboard.jsx
+|   |       BrandManagementPage.jsx
+|   |       CategoryManagementPage.jsx
+|   |       
+|   +---auth
+|   |       ForgotPasswordPage.jsx
+|   |       LoginPage.jsx
+|   |       RegisterPage.jsx
+|   |       ResetPasswordPage.jsx
+|   |       
+|   +---seller
+|   |       SellerDashboard.jsx
+|   |       
+|   +---shared
+|   |       ProductManagementPage.jsx
+|   |       
+|   \---storefront
+|           ProductDetailPage.jsx
+|           StorefrontHome.jsx
+|           
++---services
+|       api.js
+|       authService.js
+|       productService.js
+|       sellerService.js
+|       storefrontService.js
+|       taxonomyService.js
+|       
++---tests
+|       authNavigation.test.js
+|       
++---theme
+|       theme.js
+|       
+\---utils
+        authNavigation.js
+        formatters.js
+        
