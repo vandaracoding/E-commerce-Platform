@@ -1,265 +1,191 @@
-// React
-import { useEffect, useState } from "react";
+import { Box, Button, Stack, Typography } from "@mui/material";
 
-// Material UI
-import {
-	Alert,
-	Box,
-	Button,
-	Card,
-	CardContent,
-	Chip,
-	CircularProgress,
-	Stack,
-	Typography,
-} from "@mui/material";
+import SvgIcon from "@mui/material/SvgIcon";
 
-// React Router
-import { Link } from "react-router-dom";
-
-// Phase 4.2.4 — Dashboard hooks
+// Dashboard hooks
 import useDashboardFilters from "../../hooks/useDashboardFilters.js";
 import useAdminDashboard from "../../hooks/useAdminDashboard.js";
 
-// Phase 4.2.4 — Dashboard components
-import DashboardFilters from "../../components/admin/dashboard/DashboardFilters.jsx";
-import DashboardRequestState from "../../components/admin/dashboard/DashboardRequestState.jsx";
+// Dashboard components
+import DashboardFilters from "./dashboard/DashboardFilters.jsx";
+import DashboardRequestState from "./dashboard/DashboardRequestState.jsx";
+import DashboardOverview from "./dashboard/DashboardOverview.jsx";
 
-const MODULE_COLORS = {
-	products: "#5945e8",
-	orders: "#2563eb",
-	inventory: "#15803d",
-};
+/* ==================================================
+   1. Refresh Icon
+   ================================================== */
 
-export default function AdminDashboard() {
-	const { user } = useAuth();
-
-	const modules = ADMIN_NAVIGATION.filter(
-		(item) => item.path !== "/admin/dashboard",
-	);
-
-	const filterState = useDashboardFilters();
-
-	const dashboard = useAdminDashboard(filterState.filters);
-
+function RefreshIcon(props) {
 	return (
-		<Box>
-			{/* Page title */}
-
-			<Stack
-				direction={{
-					xs: "column",
-					sm: "row",
-				}}
-				justifyContent="space-between"
-				alignItems={{
-					xs: "flex-start",
-					sm: "center",
-				}}
-				spacing={2}
-				sx={{ mb: 3 }}
+		<SvgIcon {...props}>
+			<g
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="1.8"
+				strokeLinecap="round"
+				strokeLinejoin="round"
 			>
-				<Box>
-					<Typography variant="h4" fontWeight={800} gutterBottom>
-						Dashboard
-					</Typography>
+				<path d="M20 4v6h-6" />
+				<path d="M20 10a8 8 0 1 0-2 8" />
+			</g>
+		</SvgIcon>
+	);
+}
 
-					<Typography color="text.secondary">
-						Welcome to your PrismTech administration workspace.
-					</Typography>
-				</Box>
+/* ==================================================
+   2. Responsive Dashboard Heading
+   ================================================== */
 
-				<Chip
-					icon={<AdminIcon name="shield" />}
-					label="Administrator Workspace"
-					color="primary"
-					variant="outlined"
-				/>
-			</Stack>
+function DashboardHeading({ loading, refreshing, onRefresh }) {
+	return (
+		<Stack
+			direction={{
+				xs: "column",
+				sm: "row",
+			}}
+			justifyContent="space-between"
+			alignItems={{
+				xs: "flex-start",
+				sm: "center",
+			}}
+			spacing={2}
+		>
+			{/* Dashboard Title */}
 
-			{/* Welcome banner */}
-
-			<Card
-				sx={{
-					mb: 4,
-					color: "#ffffff",
-					background: "linear-gradient(120deg, #5945e8, #4030b8)",
-					border: 0,
-				}}
-			>
-				<CardContent
+			<Box sx={{ minWidth: 0 }}>
+				<Typography
+					component="h1"
+					variant="h4"
+					fontWeight={800}
 					sx={{
-						p: {
-							xs: 3,
-							md: 4,
+						fontSize: {
+							xs: "1.6rem",
+							sm: "2rem",
+							lg: "2.2rem",
 						},
 					}}
 				>
-					<Stack
-						direction={{
-							xs: "column",
-							md: "row",
-						}}
-						alignItems={{
-							xs: "flex-start",
-							md: "center",
-						}}
-						justifyContent="space-between"
-						spacing={3}
-					>
-						<Box>
-							<Typography
-								variant="h4"
-								fontWeight={800}
-								gutterBottom
-								sx={{
-									fontSize: {
-										xs: 24,
-										md: 32,
-									},
-								}}
-							>
-								Welcome back, {user?.Name || "Administrator"}!
-							</Typography>
+					Dashboard Overview
+				</Typography>
 
-							<Typography
-								sx={{
-									color: "#e4dfff",
-									maxWidth: 600,
-								}}
-							>
-								Manage your products, customer orders and inventory from one
-								centralized workspace.
-							</Typography>
-						</Box>
-
-						<Button
-							component={Link}
-							to="/admin/orders"
-							variant="contained"
-							endIcon={<AdminIcon name="arrowRight" />}
-							sx={{
-								bgcolor: "#ffffff",
-								color: "primary.main",
-								flexShrink: 0,
-
-								"&:hover": {
-									bgcolor: "#f0edff",
-								},
-							}}
-						>
-							Manage Orders
-						</Button>
-					</Stack>
-				</CardContent>
-			</Card>
-
-			{/* Quick access modules */}
-
-			<Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-				Management Modules
-			</Typography>
-
-			<Box
-				sx={{
-					display: "grid",
-					gridTemplateColumns: {
-						xs: "1fr",
-						sm: "repeat(2, minmax(0, 1fr))",
-						lg: "repeat(3, minmax(0, 1fr))",
-					},
-					gap: 3,
-					mb: 4,
-				}}
-			>
-				{modules.map((item) => (
-					<Card
-						key={item.path}
-						sx={{
-							display: "flex",
-							flexDirection: "column",
-							transition: "transform 0.2s, box-shadow 0.2s",
-
-							"&:hover": {
-								transform: "translateY(-3px)",
-								boxShadow: 4,
-							},
-						}}
-					>
-						<CardContent
-							sx={{
-								p: 3,
-								flexGrow: 1,
-								display: "flex",
-								flexDirection: "column",
-							}}
-						>
-							<Box
-								sx={{
-									width: 52,
-									height: 52,
-									display: "grid",
-									placeItems: "center",
-									borderRadius: 3,
-									bgcolor: `${MODULE_COLORS[item.icon] || "#5945e8"}15`,
-									color: MODULE_COLORS[item.icon] || "#5945e8",
-									mb: 2,
-								}}
-							>
-								<AdminIcon name={item.icon} fontSize="large" />
-							</Box>
-
-							<Typography variant="h6" fontWeight={700} gutterBottom>
-								{item.label}
-							</Typography>
-
-							<Typography
-								variant="body2"
-								color="text.secondary"
-								sx={{
-									mb: 3,
-									flexGrow: 1,
-								}}
-							>
-								{item.description}
-							</Typography>
-
-							<Button
-								component={Link}
-								to={item.path}
-								variant="outlined"
-								endIcon={<AdminIcon name="arrowRight" />}
-								fullWidth
-							>
-								Open {item.label}
-							</Button>
-						</CardContent>
-					</Card>
-				))}
+				<Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+					Monitor financial performance, orders, customers and inventory.
+				</Typography>
 			</Box>
 
-			{/* Workspace information */}
+			{/* Manual Refresh Button */}
 
-			<Card>
-				<CardContent sx={{ p: 3 }}>
-					<Typography variant="h6" fontWeight={700} gutterBottom>
-						Workspace Overview
-					</Typography>
+			<Button
+				variant="outlined"
+				startIcon={<RefreshIcon />}
+				onClick={onRefresh}
+				disabled={loading || refreshing}
+				sx={{
+					width: {
+						xs: "100%",
+						sm: "auto",
+					},
+					minHeight: 42,
+					flexShrink: 0,
+					fontWeight: 600,
+					whiteSpace: "nowrap",
+				}}
+			>
+				{refreshing ? "Refreshing..." : "Refresh Dashboard"}
+			</Button>
+		</Stack>
+	);
+}
 
-					<Typography color="text.secondary" sx={{ mb: 2 }}>
-						Your management modules are available through the sidebar. Business
-						analytics will be added in the next dashboard milestone.
-					</Typography>
+/* ==================================================
+   3. Main Administrator Dashboard
+   ================================================== */
 
-					<Stack direction="row" flexWrap="wrap" useFlexGap gap={1}>
-						<Chip label="Product Management" variant="outlined" />
+export default function AdminDashboard() {
+	/* ----------------------------------------------
+       3.1. Dashboard Filter State
+       ---------------------------------------------- */
 
-						<Chip label="Order Management" variant="outlined" />
+	const filterState = useDashboardFilters();
 
-						<Chip label="Inventory Management" variant="outlined" />
-					</Stack>
-				</CardContent>
-			</Card>
+	/* ----------------------------------------------
+       3.2. Dashboard API State
+       ---------------------------------------------- */
+
+	const dashboard = useAdminDashboard(filterState.filters);
+
+	/* ----------------------------------------------
+       3.3. Manual Refresh Handler
+       ---------------------------------------------- */
+
+	const handleRefresh = () => {
+		dashboard.refresh();
+	};
+
+	/* ----------------------------------------------
+       3.4. Dashboard Layout
+       ---------------------------------------------- */
+
+	return (
+		<Box
+			component="section"
+			aria-label="Administrator dashboard"
+			sx={{
+				width: "100%",
+				minWidth: 0,
+				pb: 4,
+			}}
+		>
+			<Stack
+				spacing={{
+					xs: 2,
+					sm: 3,
+				}}
+			>
+				{/* ==============================
+                    Dashboard Heading
+                    Step 18.5
+                    ============================== */}
+
+				<DashboardHeading
+					loading={dashboard.loading}
+					refreshing={dashboard.refreshing}
+					onRefresh={handleRefresh}
+				/>
+
+				{/* ==============================
+                    Dashboard Filters
+                    Preserve Phase 4.2.4
+                    ============================== */}
+
+				<DashboardFilters {...filterState} />
+
+				{/* ==============================
+                    Dashboard Request State
+                    Preserve Phase 4.2.4
+                    ============================== */}
+
+				<DashboardRequestState
+					loading={dashboard.loading}
+					refreshing={dashboard.refreshing}
+					error={dashboard.error}
+					lastUpdated={dashboard.lastUpdated}
+					onRetry={handleRefresh}
+				/>
+
+				{/* ==============================
+                    Dashboard KPI Overview
+                    Step 18.4
+                    ============================== */}
+
+				<DashboardOverview
+					summaryResponse={dashboard.data?.summary}
+					loading={dashboard.loading}
+					refreshing={dashboard.refreshing}
+					lastUpdated={dashboard.lastUpdated}
+					filters={filterState.filters}
+				/>
+			</Stack>
 		</Box>
 	);
 }

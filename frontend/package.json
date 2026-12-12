@@ -10,7 +10,8 @@
 		"build:test": "vite build --mode test",
 		"preview:test": "vite preview --mode test",
 		"test": "node --test src/tests/authNavigation.test.js",
-		"test:dashboard": "node --test tests/dashboardDate.test.js"
+		"test:dashboard": "node --test tests/dashboardDate.test.js",
+		"test:dashboard:kpis": "node --test tests/dashboardKpis.test.js"
 	},
 	"dependencies": {
 		"@emotion/react": "^11.14.0",
