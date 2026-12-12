@@ -1,343 +1,187 @@
-# PrismTech — E-Commerce Platform
+# PrismTech — E-commerce Platform
 
-PrismTech is a full-stack electronics e-commerce platform designed to support customers, sellers and administrators through dedicated role-based interfaces.
+![Version](https://img.shields.io/badge/version-4.0.0-blue)
+![Frontend](https://img.shields.io/badge/frontend-React-61DAFB)
+![Backend](https://img.shields.io/badge/backend-Node.js-339933)
+![Database](https://img.shields.io/badge/database-SQL_Server-CC2927)
 
-The platform provides product browsing, shopping carts, wishlists, order processing, inventory management and secure account authentication.
+## 1. Project Overview
 
-## Project Status
+PrismTech is a full-stack e-commerce platform developed as a final academic graduation project. The application provides an online shopping environment for electronic products and supports customer, seller and administrator operations.
 
-- Stable release baseline: v3.0.0
-- Development phase: Phase 4
-- Current milestone: Phase 4.1 — Frontend Architecture and UI Modernization
-- Phase 4.1.1–4.1.9: Completed and locally tested by the developer
-- Phase 4.1.10: Documentation and Git preparation
-- Target future release: v4.0.0
+The system integrates web development, relational database management, authentication, authorization, transaction processing and business analytics.
 
-## Main Features
+## 2. Project Objectives
+
+- Provide an accessible online shopping platform.
+- Manage products, categories and inventory.
+- Support shopping cart, checkout and order processing.
+- Implement authentication and role-based access control.
+- Provide administrative monitoring and business analytics.
+- Maintain consistent and reliable business data.
+
+## 3. Functional Scope
 
 ### Customer
 
-- Responsive electronics storefront
-- Product searching, filtering and category browsing
-- Product detail pages
 - Account registration and authentication
-- Password recovery
-- Shopping cart
-- Wishlist
-- Checkout and address management
-- Cash-on-delivery ordering
-- Order history and order details
-- Order cancellation subject to business rules
+- Product browsing and searching
+- Product details
+- Shopping cart management
+- Checkout and order placement
+- Order history
 
 ### Seller
 
-- Dedicated responsive Seller Center
-- Product catalog dashboard
-- Create, edit and deactivate owned products
-- Product ownership enforcement
-- Stock availability overview
-- Low-stock and out-of-stock indicators
+- Seller authentication
+- Product management
+- Inventory monitoring
+- Seller order management
 
 ### Administrator
 
-- Dedicated responsive Administrator Portal
-- Product management
-- Category and brand management
+- User management
+- Product and category management
 - Order management
-- Order and payment status management
-- Inventory dashboard
-- Stock-in, stock-out and stock adjustment operations
-- Minimum stock threshold management
-- Inventory transaction history
+- Inventory monitoring
+- Business dashboard
+- Financial and operational KPI cards
+- Sales and order analytics
+- Customer and inventory analytics
+- Product and category performance analytics
 
-## Technology Stack
+## 4. Technology Stack
 
-| Layer           | Technology                               |
-| --------------- | ---------------------------------------- |
-| Frontend        | React, Vite, JavaScript                  |
-| User interface  | Material UI                              |
-| Routing         | React Router                             |
-| HTTP client     | Axios                                    |
-| Backend         | Node.js, Express.js                      |
-| Database access | Sequelize, Tedious                       |
-| Database        | Microsoft SQL Server 2022                |
-| Authentication  | JWT access tokens and refresh tokens     |
-| Testing         | Node.js Test Runner, Postman, PowerShell |
-| Version control | Git and GitHub                           |
+| Layer           | Technology                |
+| --------------- | ------------------------- |
+| Frontend        | React, Vite, JavaScript   |
+| UI framework    | Material UI               |
+| Visualization   | Recharts                  |
+| HTTP client     | Axios                     |
+| Backend         | Node.js, Express.js       |
+| ORM             | Sequelize                 |
+| Database        | Microsoft SQL Server 2022 |
+| Authentication  | JSON Web Token            |
+| Authorization   | Role-based access control |
+| Version control | Git and GitHub            |
 
-## System Architecture
+## 5. System Architecture
 
-PrismTech follows a layered client-server architecture.
+The application uses a three-tier architecture:
 
-The React frontend communicates with an Express REST API. The backend validates authentication, permissions and business rules before accessing SQL Server.
+Presentation Layer → Application Layer → Database Layer.
 
-The frontend contains three primary experiences:
+The React frontend communicates with the Express REST API. The backend implements authentication, authorization and business logic and communicates with SQL Server through Sequelize.
 
-- Customer Storefront
-- Seller Center
-- Administrator Portal
+## 6. Installation
 
-All three experiences share the application theme, API client and authentication context.
+### Prerequisites
 
-## Project Structure
-
-- backend/ — Express API, database access, authentication and automated tests
-- frontend/ — React application and user interfaces
-- database/ — SQL Server migration, seed and integrity scripts
-- docs/ — Architecture, API and testing documentation
-- documentation/ — Existing project documentation
-- scripts/ — Development and QA automation
-- reports/testing/ — Locally generated test reports
-
-## Prerequisites
-
-- Node.js 22 or compatible version
+- Node.js 22
 - npm
-- Microsoft SQL Server 2022
+- SQL Server 2022
 - SQL Server Management Studio
 - Git
-- Visual Studio Code
-- PowerShell
-- Postman for manual API testing
 
-## Installation
+### Clone the repository
 
-Clone the repository:
+```bash
+git clone https://github.com/vandaracoding/E-commerce-Platform.git
+cd E-commerce-Platform
+git switch develop
+```
 
-`git clone https://github.com/vandaracoding/E-commerce-Platform.git`
+### Backend setup
 
-Navigate into the project:
+```bash
+cd backend
+npm ci
+```
 
-`cd E-commerce-Platform`
+Configure the backend environment variables using the supplied environment template.
 
-Install backend dependencies:
+Restore the demonstration database using the database restoration guide.
 
-`cd backend`
+```bash
+npm start
+```
 
-`npm ci`
+Backend development address:
 
-Install frontend dependencies:
+http://localhost:4000
 
-`cd ../frontend`
+### Frontend setup
 
-`npm ci`
+Open a separate terminal.
 
-If a package lock file is unavailable, use npm install and review the generated lock file.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-## Database Configuration
+Frontend development address:
 
-Create separate databases for development and testing.
+http://localhost:5173
 
-| Environment | Database        |
-| ----------- | --------------- |
-| Development | E_commerce      |
-| Testing     | E_commerce_Test |
+## 7. Production Build
 
-Configure the backend environment files using the project's environment examples and configuration module.
+```bash
+cd frontend
+npm run build
+npm run preview
+```
 
-Never commit database passwords, JWT secrets, SMTP credentials or QA account passwords.
+The Vite preview server is intended for local build verification, not public production hosting.
 
-Run the database migrations from the backend directory:
+## 8. Testing
 
-`npm run migrate`
+The project includes functional verification, database integrity checks, authentication and authorization tests, dashboard regression tests and production build verification.
 
-For the isolated test database:
+Refer to the actual test results in the Phase 4 documentation.
 
-`npm run migrate:test`
+Database-changing integration tests must use the dedicated test database.
 
-Database seed scripts must be executed separately when required. Review the existing seed scripts before running them.
+## 9. Documentation
 
-## Environment Configuration
+- [Installation Guide](docs/final/installation-guide.md)
+- [User Guide](docs/final/user-guide.md)
+- [System Architecture](docs/final/system-architecture.md)
+- [Database Design](docs/final/database-design.md)
+- [Database Schema](docs/final/database-schema.sql)
+- [Database Backup](docs/final/database-backup.sql)
+- [Database Restoration](docs/final/database-restore.sql)
+- [API Documentation](docs/final/openapi.json)
 
-### Backend development
+## 10. Security
 
-- NODE_ENV=development
-- PORT=4000
-- DB_NAME=E_commerce
+- Password hashing
+- JWT authentication
+- Role-based authorization
+- Backend input validation
+- Database constraints
+- Transaction-based business operations
+- Environment-based configuration
 
-### Backend testing
+Private credentials, environment files and database backups must not be committed to Git.
 
-- NODE_ENV=test
-- PORT=4001
-- DB_NAME=E_commerce_Test
-- TEST_BASE_URL=http://localhost:4001/api
+## 11. Future Enhancements
 
-Configure the remaining database, JWT, SMTP and QA variables according to the backend configuration.
+- Advanced sales forecasting
+- Advanced financial reporting
+- Detailed seller analytics
+- Customer purchasing behavior analysis
+- Advanced report export
+- Additional payment integrations
 
-### Frontend
+## 12. Project Information
 
-- VITE_API_URL=/api
+- Project name: PrismTech E-commerce Platform
+- Developer: Hak Vandara
+- Target version: 4.0.0
+- Project type: Final Academic Graduation Project
+- GitHub: https://github.com/vandaracoding/E-commerce-Platform
 
-The frontend uses a relative API path to support environment-specific Vite proxy configuration.
+## 13. Acknowledgements
 
-## Running the Application
-
-### Development backend
-
-From the backend directory:
-
-`npm run dev`
-
-API address: http://localhost:4000/api
-
-### Development frontend
-
-From the frontend directory:
-
-`npm run dev`
-
-Application address: http://localhost:5173
-
-### Test backend
-
-From the backend directory:
-
-`npm run start:test`
-
-Test API address: http://localhost:4001/api
-
-### Production build and local preview
-
-From the frontend directory:
-
-`npm run build`
-
-`npm run preview -- --port 4173 --strictPort`
-
-Preview address: http://localhost:4173
-
-The local preview proxy connects to the test backend on port 4001. Vite preview is intended for local verification, not production hosting.
-
-## Application Routes
-
-### Public routes
-
-- / — Customer storefront
-- /products/:id — Product details
-- /login — Sign in
-- /register — Account registration
-- /forgot — Password recovery
-- /reset — Password reset
-
-### Authenticated routes
-
-- /cart
-- /wishlist
-- /checkout
-- /orders
-- /orders/:id
-
-### Administrator routes
-
-- /admin/dashboard
-- /admin/products
-- /admin/orders
-- /admin/inventory
-
-### Seller routes
-
-- /seller/dashboard
-- /seller/products
-
-Unauthorized access is handled through the application's access-denied page.
-
-## Authentication and Security
-
-PrismTech uses JWT-based authentication with refresh-token rotation.
-
-Frontend authentication is centralized through AuthContext and a shared Axios API service.
-
-Protected routes restrict access based on user roles. Backend middleware independently enforces authentication and authorization.
-
-Seller product ownership is validated by the backend.
-
-Stock changes are handled through authorized inventory operations instead of direct product stock updates.
-
-Access and refresh tokens must not be exposed in logs or committed to Git.
-
-## Automated Quality Assurance
-
-The project includes:
-
-- Backend unit tests
-- Regression API tests
-- Commerce integration tests
-- QA account authentication diagnostics
-- SQL Server integrity checks
-- Frontend production build verification
-- Production preview API verification
-- Manual responsive and role-based UI testing
-
-Start the test backend and frontend preview before running the centralized QA script.
-
-From the project root:
-
-`.\scripts\run-tests.ps1`
-
-To skip commerce integration:
-
-`.\scripts\run-tests.ps1 -SkipIntegration`
-
-To skip production preview verification:
-
-`.\scripts\run-tests.ps1 -SkipPreview`
-
-QA reports are generated in reports/testing/.
-
-Automated test runner exit codes:
-
-- 0 — All executed stages passed with no skipped stages
-- 1 — One or more failures
-- 2 — Testing incomplete due to skipped stages
-
-Commerce integration tests may create or modify test data. Never run them against a production database.
-
-## Documentation
-
-- [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md)
-- [Frontend Structure](docs/architecture/FRONTEND_STRUCTURE.md)
-- [Authentication and Security](docs/architecture/AUTHENTICATION_SECURITY.md)
-- [REST API Reference](docs/api/API_REFERENCE.md)
-- [Test Results](docs/testing/TEST_RESULTS.md)
-- [Phase 4.1 Regression Testing](docs/testing/PHASE_4_1_REGRESSION.md)
-- [Phase 4.1 Summary](docs/releases/PHASE_4_1_SUMMARY.md)
-- [Changelog](CHANGELOG.md)
-
-## Git Workflow
-
-- main — Stable releases
-- develop — Integration branch
-- feature/phase-4 — Phase 4 development
-
-Changes must be reviewed and tested before integration.
-
-Pushes, merges and releases require project-owner approval.
-
-## Development Roadmap
-
-- Phase 4.1 — Architecture and UI modernization
-- Phase 4.2 — Advanced Administrator Dashboard
-- Phase 4.3 — Sales Analytics
-- Phase 4.4 — Customer Analytics
-- Phase 4.5 — Inventory Analytics
-- Phase 4.6 — Seller Features and Analytics
-- Phase 4.7 — Promotions and Reviews
-- Phase 4.8 — Reporting and Data Export
-- Phase 4.9 — Integration Testing and Quality Assurance
-- Phase 4.10 — Release v4.0.0
-
-## Known Limitations
-
-- Local preview requires the test backend to be running.
-- The frontend currently uses in-memory authentication sessions.
-- Seller order management and advanced analytics are planned for later milestones.
-- JavaScript bundle size optimization is a future performance improvement.
-- Automated API tests do not replace manual browser and responsive testing.
-
-## Repository
-
-https://github.com/vandaracoding/E-commerce-Platform
-
-## Author
-
-Vandara — PrismTech Project Developer
+This project was developed to demonstrate practical knowledge of full-stack software development, database management, software engineering and business information systems.
