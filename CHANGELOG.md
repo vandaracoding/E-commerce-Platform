@@ -63,3 +63,69 @@ All notable changes to PrismTech are documented in this file.
 #### Release Status
 
 Phase 4.1 development checkpoint. Not yet released as v4.0.0.
+
+# Changelog
+
+All notable changes to the PrismTech E-commerce Platform are documented in this file.
+
+## [4.0.0] — Final Academic Release
+
+### Added
+
+- Advanced administrator business dashboard.
+- Financial and operational KPI cards.
+- Sales and order trend visualizations.
+- Order status and completion analytics.
+- Customer and inventory analytics.
+- Product and category performance analytics.
+- Dashboard date-range filtering.
+- Dashboard refresh functionality.
+- Reusable dashboard visualization components.
+- Dashboard regression tests.
+- Final database integrity verification scripts.
+- Installation and configuration documentation.
+- Database backup and restoration guides.
+- System architecture documentation.
+- Database design documentation.
+- User guide.
+
+### Improved
+
+- Administrator dashboard responsiveness.
+- Dashboard loading, empty and error states.
+- Financial and operational data presentation.
+- Dashboard date and metric formatting.
+- Application integration verification.
+- Repository organization and documentation.
+- Release preparation and testing procedures.
+
+### Security
+
+- Authentication verification.
+- Role-based authorization verification.
+- Order ownership and seller resource ownership review.
+- Database constraint and transaction integrity review.
+- Environment configuration and credential exposure review.
+- Dependency vulnerability review.
+
+### Testing
+
+- Frontend dashboard regression testing.
+- Customer, seller and administrator workflow verification.
+- Database integrity verification.
+- Order and inventory reconciliation.
+- Production build verification.
+
+### Deferred Enhancements
+
+- Advanced financial forecasting.
+- Detailed seller and customer analytics.
+- Advanced report export.
+- Quarterly and yearly comparative analytics.
+- Additional payment integrations.
+
+### Release Information
+
+This version represents the final academic submission of the PrismTech E-commerce Platform.
+
+Refer to the final testing documentation for verified results, outstanding issues and known limitations.
