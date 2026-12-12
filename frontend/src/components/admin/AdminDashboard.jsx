@@ -1,20 +1,29 @@
+// React
+import { useEffect, useState } from "react";
+
+// Material UI
 import {
+	Alert,
 	Box,
 	Button,
 	Card,
 	CardContent,
 	Chip,
+	CircularProgress,
 	Stack,
 	Typography,
 } from "@mui/material";
 
+// React Router
 import { Link } from "react-router-dom";
 
-import useAuth from "../../hooks/useAuth.js";
+// Phase 4.2.4 — Dashboard hooks
+import useDashboardFilters from "../../hooks/useDashboardFilters.js";
+import useAdminDashboard from "../../hooks/useAdminDashboard.js";
 
-import { ADMIN_NAVIGATION } from "../../constants/adminNavigation.js";
-
-import AdminIcon from "../../components/admin/AdminIcon.jsx";
+// Phase 4.2.4 — Dashboard components
+import DashboardFilters from "../../components/admin/dashboard/DashboardFilters.jsx";
+import DashboardRequestState from "../../components/admin/dashboard/DashboardRequestState.jsx";
 
 const MODULE_COLORS = {
 	products: "#5945e8",
@@ -28,6 +37,10 @@ export default function AdminDashboard() {
 	const modules = ADMIN_NAVIGATION.filter(
 		(item) => item.path !== "/admin/dashboard",
 	);
+
+	const filterState = useDashboardFilters();
+
+	const dashboard = useAdminDashboard(filterState.filters);
 
 	return (
 		<Box>
