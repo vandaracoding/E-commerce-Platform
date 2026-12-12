@@ -1,4 +1,6 @@
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { useMemo } from "react";
+
+import { Alert, Box, Button, Divider, Stack, Typography } from "@mui/material";
 
 import SvgIcon from "@mui/material/SvgIcon";
 
@@ -6,10 +8,22 @@ import SvgIcon from "@mui/material/SvgIcon";
 import useDashboardFilters from "../../hooks/useDashboardFilters.js";
 import useAdminDashboard from "../../hooks/useAdminDashboard.js";
 
+// Dashboard constants
+import { DASHBOARD_GRANULARITY } from "../../constants/dashboard.js";
+import { CHART_GRANULARITY } from "../../constants/dashboardCharts.js";
+
+// Dashboard utilities
+import normalizeDashboardSummary from "../../utils/dashboardMetrics.js";
+
 // Dashboard components
 import DashboardFilters from "./dashboard/DashboardFilters.jsx";
 import DashboardRequestState from "./dashboard/DashboardRequestState.jsx";
 import DashboardOverview from "./dashboard/DashboardOverview.jsx";
+
+// Dashboard chart groups
+import FinancialOrderCharts from "./dashboard/charts/FinancialOrderCharts.jsx";
+import CustomerInventoryCharts from "./dashboard/charts/CustomerInventoryCharts.jsx";
+import ProductCategoryCharts from "./dashboard/charts/ProductCategoryCharts.jsx";
 
 /* ==================================================
    1. Refresh Icon
@@ -94,24 +108,54 @@ function DashboardHeading({ loading, refreshing, onRefresh }) {
 }
 
 /* ==================================================
-   3. Main Administrator Dashboard
+   3. Convert Dashboard Granularity
+   ================================================== */
+
+function getChartGranularity(granularity) {
+	return granularity === DASHBOARD_GRANULARITY.MONTH
+		? CHART_GRANULARITY.MONTHLY
+		: CHART_GRANULARITY.DAILY;
+}
+
+/* ==================================================
+   4. Main Administrator Dashboard
    ================================================== */
 
 export default function AdminDashboard() {
 	/* ----------------------------------------------
-       3.1. Dashboard Filter State
+       4.1. Dashboard Filter State
        ---------------------------------------------- */
 
 	const filterState = useDashboardFilters();
 
 	/* ----------------------------------------------
-       3.2. Dashboard API State
+       4.2. Dashboard API State
        ---------------------------------------------- */
 
 	const dashboard = useAdminDashboard(filterState.filters);
 
 	/* ----------------------------------------------
-       3.3. Administrator Access Validation
+       4.3. Normalize Existing Summary Data
+       ---------------------------------------------- */
+
+	const summaryResponse = dashboard.data?.summary;
+
+	const metrics = useMemo(
+		() => normalizeDashboardSummary(summaryResponse) ?? {},
+		[summaryResponse],
+	);
+
+	const hasSummary =
+		summaryResponse?.data !== null && summaryResponse?.data !== undefined;
+
+	/* ----------------------------------------------
+       4.4. Chart Granularity
+       ---------------------------------------------- */
+
+	const chartGranularity = getChartGranularity(filterState.filters.granularity);
+
+	/* ----------------------------------------------
+       4.5. Administrator Access Validation
        ---------------------------------------------- */
 
 	if (!dashboard.isAdmin) {
@@ -119,7 +163,7 @@ export default function AdminDashboard() {
 	}
 
 	/* ----------------------------------------------
-       3.4. Manual Refresh Handler
+       4.6. Manual Refresh Handler
        ---------------------------------------------- */
 
 	const handleRefresh = () => {
@@ -127,7 +171,17 @@ export default function AdminDashboard() {
 	};
 
 	/* ----------------------------------------------
-       3.5. Dashboard Layout
+       4.7. Verified Summary Datasets
+       ---------------------------------------------- */
+
+	const customerSummary = hasSummary ? (metrics.customers ?? null) : null;
+
+	const inventorySummary = hasSummary ? (metrics.inventory ?? null) : null;
+
+	const deliveredOrders = metrics.orders?.deliveredOrders ?? null;
+
+	/* ----------------------------------------------
+       4.8. Dashboard Layout
        ---------------------------------------------- */
 
 	return (
@@ -161,15 +215,87 @@ export default function AdminDashboard() {
 				{/* Dashboard Request State */}
 
 				<DashboardRequestState dashboard={dashboard}>
-					{/* Dashboard KPI Overview */}
+					<Stack
+						spacing={{ xs: 3, md: 4 }}
+						sx={{
+							width: "100%",
+							minWidth: 0,
+						}}
+					>
+						{/* 1. Existing KPI Overview */}
 
-					<DashboardOverview
-						summaryResponse={dashboard.data?.summary}
-						loading={dashboard.loading}
-						refreshing={dashboard.refreshing}
-						lastUpdated={dashboard.lastUpdated}
-						filters={filterState.filters}
-					/>
+						<DashboardOverview
+							summaryResponse={summaryResponse}
+							loading={dashboard.loading}
+							refreshing={dashboard.refreshing}
+							lastUpdated={dashboard.lastUpdated}
+							filters={filterState.filters}
+						/>
+
+						<Divider />
+
+						{/* 2. Financial and Order Analytics */}
+
+						<FinancialOrderCharts
+							financialTrend={[]}
+							orderTrend={[]}
+							orderStatus={[]}
+							deliveredOrders={deliveredOrders}
+							eligibleOrders={null}
+							granularity={chartGranularity}
+							granularityDisabled={true}
+							loading={dashboard.loading}
+							errors={{
+								financialTrend: "Financial trend data is not connected.",
+								orderTrend: "Order trend mapping requires verification.",
+								orderStatus: "Order status mapping requires verification.",
+								orderCompletion: "Eligible order count requires verification.",
+							}}
+							onRetry={handleRefresh}
+						/>
+
+						<Divider />
+
+						{/* 3. Customer and Inventory Analytics */}
+
+						<CustomerInventoryCharts
+							customerTrend={[]}
+							customerSummary={customerSummary}
+							inventorySummary={inventorySummary}
+							granularity={chartGranularity}
+							loading={dashboard.loading}
+							errors={{
+								customerTrend: "Customer trend data is not connected.",
+							}}
+							onRetry={handleRefresh}
+						/>
+
+						<Divider />
+
+						{/* 4. Product and Category Analytics */}
+
+						<ProductCategoryCharts
+							products={[]}
+							categories={[]}
+							loading={dashboard.loading}
+							errors={{
+								products: "Product analytics data is not connected.",
+								categories: "Category analytics data is not connected.",
+							}}
+							onRetry={handleRefresh}
+						/>
+
+						{/* Dashboard Footer */}
+
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							textAlign="center"
+							sx={{ py: 2 }}
+						>
+							PrismTech Administrator Analytics | Version 4.0.0
+						</Typography>
+					</Stack>
 				</DashboardRequestState>
 			</Stack>
 		</Box>
