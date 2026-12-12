@@ -24,7 +24,14 @@ export default defineConfig(({ mode }) => {
 		// Production preview environment
 		preview: {
 			port: 4173,
-			proxy,
+			strictPort: true,
+
+			proxy: {
+				"/api": {
+					target: "http://localhost:4001",
+					changeOrigin: true,
+				},
+			},
 		},
 	};
 });

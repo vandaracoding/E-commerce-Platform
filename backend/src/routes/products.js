@@ -129,19 +129,41 @@ products.get(
 		}
 	}),
 );
+
 products.get(
 	"/mine",
 	requireUser,
 	roles("Seller", "Administrator"),
-	route(async (req, res) =>
-		res.json(
-			await query(
-				select + " WHERE p.Active=1 AND (:admin=1 OR p.SellerId=:id)",
-				{ admin: req.user.Role === "Administrator" ? 1 : 0, id: req.user.Id },
-			),
-		),
-	),
+
+	route(async (req, res) => {
+		const sql = `
+            SELECT
+                p.*,
+                c.Name AS Category,
+                b.Name AS Brand
+            FROM dbo.Products p
+            INNER JOIN dbo.Categories c
+                ON c.Id = p.CategoryId
+            LEFT JOIN dbo.Brands b
+                ON b.Id = p.BrandId
+            WHERE p.Active = 1
+              AND (
+                  :admin = 1
+                  OR p.SellerId = :id
+              )
+        `;
+
+		const args = {
+			admin: req.user.Role === "Administrator" ? 1 : 0,
+			id: req.user.Id,
+		};
+
+		const rows = await query(sql, args);
+
+		return res.json(rows);
+	}),
 );
+
 products.get(
 	"/:id",
 	route(async (req, res) => {

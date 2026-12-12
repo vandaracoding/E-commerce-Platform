@@ -12,6 +12,8 @@ import { addresses } from "./routes/addresses.js";
 import { checkout } from "./routes/checkout.js";
 import { orders } from "./routes/orders.js";
 import { inventory } from "./routes/inventory.js";
+import { adminDashboard } from "./routes/adminDashboard.js";
+
 if (
 	(process.env.JWT_SECRET || "").length < 32 ||
 	process.env.JWT_SECRET.startsWith("replace-with-")
@@ -39,6 +41,8 @@ app.use("/api/addresses", addresses);
 app.use("/api/checkout", checkout);
 app.use("/api/orders", orders);
 app.use("/api/inventory", inventory);
+// Phase 4.2.3
+app.use("/api/admin/dashboard", adminDashboard);
 
 for (const [path, table] of [
 	["categories", "Categories"],

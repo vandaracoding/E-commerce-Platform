@@ -1,37 +1,46 @@
 # Dependencies
 node_modules/
 
-# Build outputs
+# Build output
 dist/
-build/
+dist-*verification/
+coverage/
 
-# Environment configuration
+# Environment files
 .env
 .env.*
 !.env.example
-!.env.test.example
+
+# Logs
+*.log
+npm-debug.log*
+logs/
 
 # Testing
 coverage/
 
-# Logs
-*.log
+# Generated local reports
+/reports/
 
-# SQL Server database files
+# Database backups
 *.bak
+*.trn
 *.mdf
 *.ldf
-*.trn
 
-# Tool caches
-.vite/
+# Temporary files
+*.tmp
+*.temp
 
-# OS files
-.DS_Store
+# Private keys
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Temporary review packages
+PrismTech-*-Review.zip
+
+# Operating system files
 Thumbs.db
-
-# Editor files
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.example.json
+.DS_Store
