@@ -1,4 +1,4 @@
-import { Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 
 import SvgIcon from "@mui/material/SvgIcon";
 
@@ -50,8 +50,6 @@ function DashboardHeading({ loading, refreshing, onRefresh }) {
 			}}
 			spacing={2}
 		>
-			{/* Dashboard Title */}
-
 			<Box sx={{ minWidth: 0 }}>
 				<Typography
 					component="h1"
@@ -65,15 +63,13 @@ function DashboardHeading({ loading, refreshing, onRefresh }) {
 						},
 					}}
 				>
-					Dashboard Overview
+					Administrator Dashboard
 				</Typography>
 
 				<Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
 					Monitor financial performance, orders, customers and inventory.
 				</Typography>
 			</Box>
-
-			{/* Manual Refresh Button */}
 
 			<Button
 				variant="outlined"
@@ -115,7 +111,15 @@ export default function AdminDashboard() {
 	const dashboard = useAdminDashboard(filterState.filters);
 
 	/* ----------------------------------------------
-       3.3. Manual Refresh Handler
+       3.3. Administrator Access Validation
+       ---------------------------------------------- */
+
+	if (!dashboard.isAdmin) {
+		return <Alert severity="error">Administrator access is required.</Alert>;
+	}
+
+	/* ----------------------------------------------
+       3.4. Manual Refresh Handler
        ---------------------------------------------- */
 
 	const handleRefresh = () => {
@@ -123,7 +127,7 @@ export default function AdminDashboard() {
 	};
 
 	/* ----------------------------------------------
-       3.4. Dashboard Layout
+       3.5. Dashboard Layout
        ---------------------------------------------- */
 
 	return (
@@ -142,10 +146,7 @@ export default function AdminDashboard() {
 					sm: 3,
 				}}
 			>
-				{/* ==============================
-                    Dashboard Heading
-                    Step 18.5
-                    ============================== */}
+				{/* Dashboard Heading */}
 
 				<DashboardHeading
 					loading={dashboard.loading}
@@ -153,38 +154,23 @@ export default function AdminDashboard() {
 					onRefresh={handleRefresh}
 				/>
 
-				{/* ==============================
-                    Dashboard Filters
-                    Preserve Phase 4.2.4
-                    ============================== */}
+				{/* Dashboard Filters */}
 
-				<DashboardFilters {...filterState} />
+				<DashboardFilters filterState={filterState} dashboard={dashboard} />
 
-				{/* ==============================
-                    Dashboard Request State
-                    Preserve Phase 4.2.4
-                    ============================== */}
+				{/* Dashboard Request State */}
 
-				<DashboardRequestState
-					loading={dashboard.loading}
-					refreshing={dashboard.refreshing}
-					error={dashboard.error}
-					lastUpdated={dashboard.lastUpdated}
-					onRetry={handleRefresh}
-				/>
+				<DashboardRequestState dashboard={dashboard}>
+					{/* Dashboard KPI Overview */}
 
-				{/* ==============================
-                    Dashboard KPI Overview
-                    Step 18.4
-                    ============================== */}
-
-				<DashboardOverview
-					summaryResponse={dashboard.data?.summary}
-					loading={dashboard.loading}
-					refreshing={dashboard.refreshing}
-					lastUpdated={dashboard.lastUpdated}
-					filters={filterState.filters}
-				/>
+					<DashboardOverview
+						summaryResponse={dashboard.data?.summary}
+						loading={dashboard.loading}
+						refreshing={dashboard.refreshing}
+						lastUpdated={dashboard.lastUpdated}
+						filters={filterState.filters}
+					/>
+				</DashboardRequestState>
 			</Stack>
 		</Box>
 	);
