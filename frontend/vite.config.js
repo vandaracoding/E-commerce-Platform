@@ -2,8 +2,16 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
+	/* ==========================================
+       1. Backend API Target
+       ========================================== */
+
 	const apiTarget =
 		mode === "test" ? "http://localhost:4001" : "http://localhost:4000";
+
+	/* ==========================================
+       2. Shared API Proxy
+       ========================================== */
 
 	const proxy = {
 		"/api": {
@@ -11,6 +19,10 @@ export default defineConfig(({ mode }) => {
 			changeOrigin: true,
 		},
 	};
+
+	/* ==========================================
+       3. Vite Configuration
+       ========================================== */
 
 	return {
 		plugins: [react()],
@@ -25,13 +37,7 @@ export default defineConfig(({ mode }) => {
 		preview: {
 			port: 4173,
 			strictPort: true,
-
-			proxy: {
-				"/api": {
-					target: "http://localhost:4001",
-					changeOrigin: true,
-				},
-			},
+			proxy,
 		},
 	};
 });
